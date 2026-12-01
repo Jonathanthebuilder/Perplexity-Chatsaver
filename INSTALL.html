@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="Perplexity Memo">
+<title>Perplexity Memo 安装指南</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #f5f3ee;
+  --paper: #ffffff;
+  --paper-soft: #fbfaf7;
+  --ink: #17171c;
+  --muted: #666671;
+  --line: #e5e2da;
+  --accent: #5b5bd6;
+  --accent-soft: #ececfb;
+  --green: #15803d;
+  --green-soft: #e9f7ee;
+  --amber: #b45309;
+  --amber-soft: #fdf3e3;
+  --shadow: 0 22px 70px rgba(28, 27, 24, 0.09);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #101014;
+    --paper: #17171d;
+    --paper-soft: #1d1d25;
+    --ink: #f0efe9;
+    --muted: #a3a2ad;
+    --line: #2d2d37;
+    --accent: #a5a5ff;
+    --accent-soft: #24243a;
+    --green: #4ade80;
+    --green-soft: #173123;
+    --amber: #fbbf24;
+    --amber-soft: #352a16;
+    --shadow: 0 22px 70px rgba(0, 0, 0, 0.42);
+  }
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background:
+    radial-gradient(1100px 600px at 85% -10%, rgba(91, 91, 214, 0.12), transparent 60%),
+    var(--bg);
+  color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  font-size: 16px;
+  line-height: 1.75;
+}
+.wrap { max-width: 980px; margin: 0 auto; padding: 40px 22px 80px; }
+.hero {
+  padding: 38px;
+  border: 1px solid var(--line);
+  border-radius: 26px;
+  background: linear-gradient(140deg, var(--paper) 0%, var(--paper-soft) 100%);
+  box-shadow: var(--shadow);
+}
+.badges { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+.badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 11px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent);
+  font-size: 12px; font-weight: 700; letter-spacing: 0.02em;
+}
+.badge.green { background: var(--green-soft); color: var(--green); }
+h1 {
+  margin: 0 0 12px;
+  font-size: clamp(34px, 6vw, 58px);
+  line-height: 1.08;
+  letter-spacing: -0.035em;
+}
+.hero p { margin: 0; max-width: 720px; color: var(--muted); font-size: 17px; }
+.hero .meta { margin-top: 20px; color: var(--muted); font-size: 13px; }
+h2 {
+  margin: 56px 0 18px;
+  font-size: clamp(24px, 4vw, 34px);
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+}
+h3 { margin: 0 0 8px; font-size: 18px; }
+p { margin: 0 0 12px; }
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+.card {
+  padding: 26px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--paper);
+  box-shadow: var(--shadow);
+}
+.card + .card { margin-top: 14px; }
+.grid { display: grid; gap: 14px; }
+.grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.step {
+  display: flex; gap: 16px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--paper);
+}
+.step-num {
+  display: grid; place-items: center; flex: none;
+  width: 34px; height: 34px;
+  border-radius: 50%;
+  background: var(--accent); color: #fff;
+  font-weight: 800; font-size: 14px;
+}
+.step p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+kbd, code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.9em;
+}
+code {
+  padding: 2px 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--paper-soft);
+  overflow-wrap: anywhere;
+}
+pre {
+  margin: 10px 0 0;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper-soft);
+  overflow-x: auto;
+  line-height: 1.6;
+}
+pre code { padding: 0; border: 0; background: transparent; }
+.callout {
+  display: flex; gap: 14px;
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--accent);
+  border-radius: 12px;
+  background: var(--paper);
+  margin: 18px 0;
+}
+.callout.amber { border-left-color: var(--amber); background: var(--amber-soft); }
+.callout.green { border-left-color: var(--green); background: var(--green-soft); }
+.callout .icon { flex: none; font-size: 20px; line-height: 1.4; }
+.callout p:last-child { margin-bottom: 0; }
+.shots { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 16px; align-items: start; }
+.shots .shot-library { grid-column: 1 / -1; }
+figure {
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--paper);
+  box-shadow: var(--shadow);
+}
+figure img { display: block; width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--line); }
+figcaption { margin-top: 9px; color: var(--muted); font-size: 12px; text-align: center; }
+.shots figure { align-self: start; height: auto; }
+.shots .stack { display: grid; gap: 14px; }
+details {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--paper);
+  padding: 0 18px;
+}
+details + details { margin-top: 10px; }
+summary {
+  cursor: pointer;
+  padding: 16px 0;
+  font-weight: 700;
+  list-style: none;
+  display: flex; justify-content: space-between; gap: 12px;
+}
+summary::-webkit-details-marker { display: none; }
+summary::after { content: "+"; color: var(--muted); font-weight: 400; }
+details[open] summary::after { content: "–"; }
+details .body { padding: 0 0 16px; color: var(--muted); font-size: 14px; }
+details .body p:last-child { margin-bottom: 0; }
+ul, ol { margin: 8px 0 12px; padding-left: 22px; }
+li { margin: 5px 0; }
+.footer {
+  margin-top: 64px;
+  padding-top: 22px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px;
+}
+.toc { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+.toc a {
+  color: var(--accent); text-decoration: none; font-size: 13px; font-weight: 650;
+  padding: 5px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--paper);
+}
+.toc a:hover { border-color: var(--accent); }
+@media (max-width: 760px) {
+  .wrap { padding: 22px 14px 60px; }
+  .hero { padding: 24px 20px; }
+  .grid.two, .grid.three, .shots { grid-template-columns: 1fr; }
+  .shots .shot-library { grid-column: auto; }
+  .card { padding: 20px; }
+  h2 { margin-top: 42px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <div class="badges">
+      <span class="badge">非官方插件</span>
+      <span class="badge green">本地优先 · 无遥测</span>
+      <span class="badge">v0.1.0</span>
+    </div>
+    <h1>Perplexity Memo<br>安装指南</h1>
+    <p>自动保存 Perplexity 的完整多轮对话，尤其适合 Incognito 模式。每一轮问答都会增量保存到本机，随时可以搜索、阅读和导出。</p>
+    <div class="meta">电脑版 Chrome / Edge 111+ · 不需要账号 · 不上传数据</div>
+    <nav class="toc" aria-label="目录">
+      <a href="#require">系统要求</a>
+      <a href="#install">安装步骤</a>
+      <a href="#verify">第一次验证</a>
+      <a href="#incognito">浏览器无痕</a>
+      <a href="#privacy">数据与隐私</a>
+      <a href="#faq">常见问题</a>
+      <a href="#checksum">校验安装包</a>
+    </nav>
+  </header>
+
+  <h2 id="require">系统要求</h2>
+  <div class="grid three">
+    <div class="card">
+      <h3>浏览器</h3>
+      <p class="small muted">电脑版 Chrome 或 Edge（Chromium 内核）111 及以上。</p>
+    </div>
+    <div class="card">
+      <h3>不需要</h3>
+      <p class="small muted">不需要额外注册、服务器或命令行。</p>
+    </div>
+    <div class="card">
+      <h3>不支持</h3>
+      <p class="small muted">手机浏览器、Safari、Firefox 暂不支持。</p>
+    </div>
+  </div>
+
+  <h2 id="install">安装步骤（Chrome）</h2>
+  <div class="grid">
+    <div class="step">
+      <div class="step-num">1</div>
+      <div>
+        <h3>解压安装包</h3>
+        <p>得到 <code>perplexity-memo-v0.1.0</code> 文件夹。打开里面的 <code>extension</code> 文件夹，确认能看到 <code>manifest.json</code>。</p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">2</div>
+      <div>
+        <h3>打开扩展管理页</h3>
+        <p>地址栏输入 <code>chrome://extensions</code> 并回车。</p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">3</div>
+      <div>
+        <h3>开启开发者模式</h3>
+        <p>打开页面右上角的 <strong>开发者模式 / Developer mode</strong>。</p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">4</div>
+      <div>
+        <h3>加载扩展</h3>
+        <p>点击 <strong>加载已解压的扩展程序 / Load unpacked</strong>，选择 <code>extension</code> 文件夹。注意：选文件夹，不要选外层目录或单个文件。</p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">5</div>
+      <div>
+        <h3>固定到工具栏</h3>
+        <p>点击浏览器工具栏的拼图图标，把 <strong>Perplexity Memo</strong> 固定，方便查看资料库。</p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">6</div>
+      <div>
+        <h3>开始使用</h3>
+        <p>打开 <code>https://www.perplexity.ai/</code>，进入 Incognito 或普通会话聊天。右下角出现 <code>已保存 N 轮</code> 就说明生效了。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="callout">
+    <div class="icon">💡</div>
+    <div>
+      <p><strong>Edge 用户：</strong>地址栏输入 <code>edge://extensions</code>，打开「开发人员模式」，点击「加载解压缩的扩展」，同样选择 <code>extension</code> 文件夹。</p>
+    </div>
+  </div>
+
+  <h2>界面预览</h2>
+  <div class="shots">
+    <figure class="shot-library">
+      <img src="docs/library.png" alt="资料库界面">
+      <figcaption>资料库：列表、详情、搜索与导出</figcaption>
+    </figure>
+    <figure>
+      <img src="docs/overlay-crop.png" alt="页面浮动标签">
+      <figcaption>页面右下角：保存状态与当前会话</figcaption>
+    </figure>
+    <figure>
+      <img src="docs/popup.png" alt="扩展弹窗">
+      <figcaption>扩展弹窗：最近会话与快速入口</figcaption>
+    </figure>
+  </div>
+
+  <h2 id="verify">第一次验证</h2>
+  <div class="card">
+    <ol>
+      <li>在 Perplexity 里进入 <strong>Incognito</strong>。</li>
+      <li>连续问两轮问题。</li>
+      <li>右下角应显示 <code>已保存 2 轮</code>。</li>
+      <li>点击浮动标签，展开当前对话。</li>
+      <li>点击「打开资料库」，确认能看到这条会话。</li>
+      <li>点击「导出 MD」，检查文件里两轮问答都在。</li>
+    </ol>
+  </div>
+
+  <h2 id="incognito">浏览器无痕窗口（可选）</h2>
+  <div class="callout amber">
+    <div class="icon">🕶️</div>
+    <div>
+      <p>如果你要在 <strong>Chrome 自己的无痕窗口</strong>里使用：打开 <code>chrome://extensions</code> → Perplexity Memo「详情」→ 打开「在无痕模式下运行」。</p>
+      <p class="small muted">Perplexity 网站自身的 Incognito 模式<strong>不需要</strong>这个设置。</p>
+    </div>
+  </div>
+
+  <h2 id="privacy">数据与隐私</h2>
+  <div class="grid two">
+    <div class="card">
+      <h3>只在本机</h3>
+      <p class="small muted">对话保存在浏览器的 <code>chrome.storage.local</code>，不上传、不统计、不经过任何第三方服务器。</p>
+    </div>
+    <div class="card">
+      <h3>卸载会删除数据</h3>
+      <p class="small muted">卸载扩展通常会把本地记录一起删除。请先「导出全部」备份需要保留的会话。</p>
+    </div>
+    <div class="card">
+      <h3>更新方式</h3>
+      <p class="small muted">用新包里的 <code>extension</code> 文件夹替换旧文件夹，在 <code>chrome://extensions</code> 点击刷新。保持同一路径，扩展 ID 和已有数据通常不变。</p>
+    </div>
+    <div class="card">
+      <h3>建议</h3>
+      <p class="small muted">定期导出重要会话。Incognito 会话在 Perplexity 服务端 24 小时后过期，本地副本不受影响。</p>
+    </div>
+  </div>
+
+  <h2 id="faq">常见问题</h2>
+
+  <details>
+    <summary>「加载已解压的扩展程序」是灰色的</summary>
+    <div class="body"><p>先打开页面右上角的「开发者模式 / Developer mode」。</p></div>
+  </details>
+
+  <details>
+    <summary>提示 “Manifest file is missing or unreadable”</summary>
+    <div class="body"><p>选错文件夹了。请选择包含 <code>manifest.json</code> 的 <code>extension</code> 文件夹，而不是外层目录或某个文件。</p></div>
+  </details>
+
+  <details>
+    <summary>页面右下角没有浮动标签</summary>
+    <div class="body">
+      <ul>
+        <li>刷新 Perplexity 页面。</li>
+        <li>确认扩展已启用。</li>
+        <li>在扩展弹窗或资料库设置里确认「显示页面浮动标签」已开启。</li>
+        <li>确认当前是 Perplexity 的会话页（地址里有 <code>/session/...</code>）。</li>
+        <li>暂时禁用其他会修改 Perplexity 页面的扩展，排除冲突。</li>
+      </ul>
+    </div>
+  </details>
+
+  <details>
+    <summary>有标签但没有保存</summary>
+    <div class="body">
+      <ul>
+        <li>确认已登录 Perplexity。</li>
+        <li>刷新页面后重新发一轮。</li>
+        <li>检查设置里是否关闭了普通 / Incognito 保存，或关闭了自动保存。</li>
+        <li>Perplexity 更新页面结构或内部接口后，插件可能需要更新。</li>
+      </ul>
+    </div>
+  </details>
+
+  <details>
+    <summary>提示「部分」或保存不完整</summary>
+    <div class="body"><p>接口异常时插件会从页面可见内容兜底保存，因此可能不完整。打开资料库检查；需要完整记录时，尽量保持会话页打开直到回答结束。</p></div>
+  </details>
+
+  <details>
+    <summary>公司电脑提示被策略禁止</summary>
+    <div class="body"><p>公司 Chrome 可能禁止开发者模式或侧载扩展，需要个人 Chrome 配置或联系管理员。</p></div>
+  </details>
+
+  <details>
+    <summary>手机能用吗？</summary>
+    <div class="body"><p>不能。Chrome 手机版不支持这种开发者模式扩展。</p></div>
+  </details>
+
+  <h2 id="checksum">校验安装包</h2>
+  <div class="card">
+    <p>发布者会同时提供一个 <code>.sha256</code> 文件。把下面的输出与文件里的值对比，一致再安装。</p>
+    <p class="small muted">macOS / Linux</p>
+    <pre><code>shasum -a 256 perplexity-memo-v0.1.0.zip</code></pre>
+    <p class="small muted" style="margin-top:14px">Windows PowerShell</p>
+    <pre><code>Get-FileHash .\perplexity-memo-v0.1.0.zip -Algorithm SHA256</code></pre>
+  </div>
+
+  <div class="callout amber">
+    <div class="icon">⚠️</div>
+    <div>
+      <p><strong>安全提示：</strong>只安装可信来源的安装包，不要安装被修改过的版本。插件需要读取 Perplexity 页面内容，这是保存对话所必需的；本版本不向外部服务器发送数据。</p>
+      <p class="small muted">Perplexity Memo 不是 Perplexity 官方产品，仅供个人备份使用。</p>
+    </div>
+  </div>
+
+  <h2>卸载</h2>
+  <div class="card">
+    <p>打开 <code>chrome://extensions</code> → 找到 Perplexity Memo → 点击「移除」。</p>
+    <p class="small muted">卸载前请先导出需要保留的资料。</p>
+  </div>
+
+  <footer class="footer">
+    <span>Perplexity Memo v0.1.0 · 安装指南</span>
+    <span>本地优先 · 无遥测 · 非官方插件</span>
+  </footer>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,29 @@
+{
+  "thread_metadata": {
+    "title": "Plan only",
+    "created_at": "2026-12-01T08:00:00",
+    "updated_at": "2026-12-01T08:00:05",
+    "thread_status": "completed"
+  },
+  "entries": [
+    {
+      "uuid": "44444444-4444-4444-8444-444444444444",
+      "query_str": "Only a plan block?",
+      "status": "COMPLETED",
+      "display_model": "pplx_pro",
+      "mode": "COPILOT",
+      "entry_created_datetime": "2026-12-01T08:00:00+00:00",
+      "entry_updated_datetime": "2026-12-01T08:00:05+00:00",
+      "blocks": [
+        {
+          "intended_usage": "plan",
+          "plan_block": {
+            "goals": [
+              { "description": "This answer only exists in the plan block." }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

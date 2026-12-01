@@ -1,0 +1,178 @@
+{
+  "thread_metadata": {
+    "title": "Mock Incognito Conversation",
+    "created_at": "2026-12-01T08:27:41.037153",
+    "updated_at": "2026-12-01T08:34:44.601342",
+    "thread_status": "completed",
+    "mode": "2"
+  },
+  "privacy_state": "INCOGNITO",
+  "has_next_page": false,
+  "next_cursor": null,
+  "entries": [
+    {
+      "uuid": "11111111-1111-4111-8111-111111111111",
+      "backend_uuid": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "thread_url_slug": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "query_str": "第一轮问题：什么是二分查找？",
+      "status": "COMPLETED",
+      "privacy_state": "INCOGNITO",
+      "expiry_time": "2026-12-02T08:30:34.140596",
+      "display_model": "pplx_pro",
+      "mode": "COPILOT",
+      "entry_created_datetime": "2026-12-01T08:27:41.066137+00:00",
+      "entry_updated_datetime": "2026-12-01T08:27:43.113159+00:00",
+      "blocks": [
+        {
+          "intended_usage": "plan",
+          "plan_block": {
+            "goals": [
+              {
+                "description": "二分查找是在有序数组中查找目标值的算法，每次比较后丢弃一半区间。"
+              }
+            ]
+          }
+        },
+        {
+          "intended_usage": "ask_text",
+          "markdown_block": {
+            "answer": "二分查找是在有序数组中查找目标值的算法，每次比较后丢弃一半区间，时间复杂度 O(log n)。",
+            "chunks": ["二分查找是在有序数组中查找目标值的算法，", "每次比较后丢弃一半区间，时间复杂度 O(log n)。"]
+          }
+        },
+        {
+          "intended_usage": "pro_search_steps",
+          "plan_block": {
+            "goals": [],
+            "steps": [
+              {
+                "step_type": "INITIAL_QUERY",
+                "initial_query_content": { "query": "第一轮问题：什么是二分查找？" }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "uuid": "22222222-2222-4222-8222-222222222222",
+      "backend_uuid": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+      "thread_url_slug": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "query_str": "第二轮问题：写一个 Python 例子",
+      "status": "COMPLETED",
+      "privacy_state": "INCOGNITO",
+      "expiry_time": "2026-12-02T08:30:34.140596",
+      "display_model": "pplx_pro",
+      "mode": "COPILOT",
+      "entry_created_datetime": "2026-12-01T08:30:31.619234+00:00",
+      "entry_updated_datetime": "2026-12-01T08:30:34.898888+00:00",
+      "blocks": [
+        {
+          "intended_usage": "plan",
+          "plan_block": {
+            "goals": [
+              {
+                "description": "这是一个用 Python 实现的二分查找例子。"
+              }
+            ]
+          }
+        },
+        {
+          "intended_usage": "workflow_root",
+          "workflow_block": {
+            "status": "WORKFLOW_COMPLETED",
+            "steps": [
+              {
+                "status": "WORKFLOW_COMPLETED",
+                "items": [
+                  {
+                    "id": "workflow-item-1",
+                    "type": "WORKFLOW_ITEM_TEXT",
+                    "payload": {
+                      "text_payload": {
+                        "text": "```python\ndef binary_search(arr, target):\n    left, right = 0, len(arr) - 1\n    while left <= right:\n        mid = (left + right) // 2\n        if arr[mid] == target:\n            return mid\n        if arr[mid] < target:\n            left = mid + 1\n        else:\n            right = mid - 1\n    return -1\n```",
+                        "variant": "answer",
+                        "is_streaming": false
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "uuid": "33333333-3333-4333-8333-333333333333",
+      "backend_uuid": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+      "thread_url_slug": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "query_str": "第三轮问题：2025 年图灵奖得主是谁？",
+      "status": "COMPLETED",
+      "privacy_state": "INCOGNITO",
+      "expiry_time": "2026-12-02T08:30:34.140596",
+      "display_model": "pplx_pro",
+      "mode": "COPILOT",
+      "entry_created_datetime": "2026-12-01T08:34:43.393671+00:00",
+      "entry_updated_datetime": "2026-12-01T08:34:44.601342+00:00",
+      "blocks": [
+        {
+          "intended_usage": "plan",
+          "plan_block": {
+            "goals": [
+              {
+                "description": "查询可靠来源以确认 2025 年图灵奖得主。"
+              }
+            ]
+          }
+        },
+        {
+          "intended_usage": "ask_text",
+          "markdown_block": {
+            "answer": "2025 年 ACM A.M. 图灵奖授予 Charles H. Bennett 和 Gilles Brassard，以表彰他们在量子信息科学方面的奠基性贡献。",
+            "chunks": []
+          }
+        },
+        {
+          "intended_usage": "web_results",
+          "web_result_block": {
+            "progress": "DONE",
+            "web_results": [
+              {
+                "name": "ACM Announces 2025 A.M. Turing Award Recipients",
+                "url": "https://www.acm.org/articles/bulletins/2026/march/turing-award-2025",
+                "snippet": "Bennett and Brassard are recognized as founders of quantum information science.",
+                "timestamp": "2026-03-18T00:00:00",
+                "meta_data": { "citation_domain_name": "acm" },
+                "trust": { "level": 2, "name": "trusted" },
+                "is_image": false
+              },
+              {
+                "name": "Duplicate ACM source",
+                "url": "https://www.acm.org/articles/bulletins/2026/march/turing-award-2025",
+                "snippet": "Duplicate should be removed.",
+                "meta_data": { "citation_domain_name": "acm" },
+                "is_image": false
+              },
+              {
+                "name": "ACM A.M. Turing Award",
+                "url": "https://amturing.acm.org/",
+                "snippet": "The official Turing Award site.",
+                "timestamp": "",
+                "meta_data": {},
+                "trust": { "level": 4 },
+                "is_image": false
+              },
+              {
+                "name": "Award thumbnail",
+                "url": "https://www.acm.org/binaries/content/gallery/turing-2025.jpg",
+                "meta_data": { "citation_domain_name": "acm" },
+                "is_image": true
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

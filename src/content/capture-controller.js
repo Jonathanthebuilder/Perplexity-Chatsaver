@@ -1,0 +1,345 @@
+import { ApiError, classifyApiError, fetchThread } from '../core/api.js';
+import { threadSignature } from '../core/merge.js';
+import { normalizeThread } from '../core/normalize.js';
+import { parseRoute } from '../core/route.js';
+import { extractDomThread } from './dom-extractor.js';
+
+const MIN_FETCH_INTERVAL = 2000;
+const SAFETY_INTERVAL = 15000;
+const BACKOFF = [2000, 4000, 8000, 15000, 30000];
+
+function sendMessage(message) {
+  return new Promise((resolve, reject) => {
+    chrome.runtime.sendMessage(message, (response) => {
+      const error = chrome.runtime.lastError;
+      if (error) reject(new Error(error.message));
+      else resolve(response);
+    });
+  });
+}
+
+export class CaptureController {
+  constructor({ overlay, settings }) {
+    this.overlay = overlay;
+    this.settings = settings;
+    this.route = { threadId: null, url: '' };
+    this.currentUrl = '';
+    this.thread = null;
+    this.status = { state: 'idle' };
+    this.inFlight = false;
+    this.failures = 0;
+    this.lastFetchAt = 0;
+    this.lastSafetyAt = 0;
+    this.debounceTimer = null;
+    this.retryTimer = null;
+    this.observer = null;
+    this.lastSignature = '';
+    this.generation = 0;
+    this.pauseUntil = 0;
+  }
+
+  setSettings(settings) {
+    this.settings = settings;
+    this.overlay.setSettings(settings);
+    this.pauseUntil = 0;
+    if (this.route.threadId) this.scheduleSync(300, 'settings');
+  }
+
+  setRoute(url) {
+    this.currentUrl = url;
+    const route = parseRoute(url);
+
+    if (route.threadId === this.route.threadId) {
+      this.route.url = route.url;
+      return;
+    }
+
+    this.generation += 1;
+    this.route = route;
+    this.thread = null;
+    this.failures = 0;
+    this.lastSignature = '';
+    this.lastFetchAt = 0;
+    this.pauseUntil = 0;
+    this.inFlight = false;
+    clearTimeout(this.debounceTimer);
+    clearTimeout(this.retryTimer);
+    this.debounceTimer = null;
+    this.retryTimer = null;
+
+    if (this.observer) {
+      this.observer.disconnect();
+      this.observer = null;
+    }
+
+    if (!route.threadId) {
+      this.setStatus({ state: 'idle', threadId: null, thread: null });
+      this.overlay.hide();
+      return;
+    }
+
+    this.overlay.showLoading(route.threadId);
+    this.observeDom();
+    this.scheduleSync(700, 'route');
+  }
+
+  observeDom() {
+    if (!document.body) return;
+    this.observer = new MutationObserver((mutations) => {
+      if (!mutations.length) return;
+      if (this.overlay?.host && mutations.every((mutation) => this.overlay.host.contains(mutation.target))) {
+        return;
+      }
+      this.scheduleSync(1200, 'mutation');
+    });
+    this.observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      characterData: true
+    });
+  }
+
+  scheduleSync(delay, reason) {
+    if (!this.route.threadId) return;
+    clearTimeout(this.debounceTimer);
+    this.debounceTimer = setTimeout(() => this.sync(reason), delay);
+  }
+
+  safetySync() {
+    if (!this.route.threadId || !this.settings.autoSave) return;
+    if (Date.now() - this.lastSafetyAt < SAFETY_INTERVAL) return;
+    this.lastSafetyAt = Date.now();
+    this.sync('safety');
+  }
+
+  async sync(reason = 'manual') {
+    if (!this.route.threadId || this.inFlight) return;
+
+    if (!this.settings.autoSave && reason !== 'manual') {
+      this.setStatus({
+        state: 'paused',
+        threadId: this.route.threadId,
+        message: '自动保存已关闭'
+      });
+      return;
+    }
+
+    if (reason !== 'manual' && Date.now() < this.pauseUntil) return;
+
+    if (reason !== 'manual') {
+      const wait = MIN_FETCH_INTERVAL - (Date.now() - this.lastFetchAt);
+      if (wait > 0) {
+        this.scheduleSync(wait, reason);
+        return;
+      }
+    }
+
+    const threadId = this.route.threadId;
+    const url = this.route.url;
+    const generation = this.generation;
+    this.inFlight = true;
+    this.lastFetchAt = Date.now();
+    this.setStatus({
+      state: 'saving',
+      threadId,
+      thread: this.thread,
+      message: '正在读取完整对话…'
+    });
+
+    try {
+      const { json, truncated } = await fetchThread(threadId);
+      if (this.route.threadId !== threadId) return;
+
+      const thread = normalizeThread(json, { threadId, url, truncated });
+      if (!thread.turns.length) throw new ApiError(0, 'empty', 'No completed turns yet');
+
+      const skip = this.captureModesToSkip(thread);
+      if (skip) {
+        this.thread = thread;
+        this.pauseUntil = Date.now() + 30000;
+        this.setStatus({
+          state: 'paused',
+          threadId,
+          thread,
+          turnCount: thread.turns.length,
+          message: skip
+        });
+        return;
+      }
+
+      const signature = threadSignature(thread);
+      if (signature === this.lastSignature && this.thread) {
+        this.setStatus({
+          state: 'saved',
+          threadId,
+          thread: this.thread,
+          turnCount: this.thread.turns.length,
+          message: '已是最新'
+        });
+        return;
+      }
+
+      const response = await sendMessage({ type: 'captureThread', thread });
+      if (!response?.ok) throw new Error(response?.error || '保存失败');
+
+      this.lastSignature = signature;
+      this.failures = 0;
+      this.pauseUntil = 0;
+      this.thread = response.thread || thread;
+      this.setStatus({
+        state: 'saved',
+        threadId,
+        thread: this.thread,
+        turnCount: this.thread.turns.length,
+        message: '已保存到本地'
+      });
+    } catch (error) {
+      if (this.route.threadId !== threadId) return;
+      await this.handleFailure(error);
+    } finally {
+      if (generation === this.generation) this.inFlight = false;
+    }
+  }
+
+  captureModesToSkip(thread) {
+    if (thread.isIncognito && !this.settings.capture.incognito) {
+      return 'Incognito 保存已在设置中关闭';
+    }
+    if (!thread.isIncognito && !this.settings.capture.normal) {
+      return '普通会话保存已在设置中关闭';
+    }
+    return '';
+  }
+
+  async handleFailure(error) {
+    const code = classifyApiError(error);
+
+    if (code === 'auth') {
+      this.pauseUntil = Date.now() + 60000;
+      this.setStatus({
+        state: 'error',
+        code,
+        threadId: this.route.threadId,
+        message: '登录状态失效，请刷新 Perplexity 后重试'
+      });
+      return;
+    }
+
+    if (code === 'expired') {
+      this.pauseUntil = Date.now() + 60000;
+      this.setStatus({
+        state: 'error',
+        code,
+        threadId: this.route.threadId,
+        message: '服务端会话已过期或删除；本地已保存的副本仍在'
+      });
+      return;
+    }
+
+    if (code === 'rate-limited') {
+      this.setStatus({
+        state: 'error',
+        code,
+        threadId: this.route.threadId,
+        message: '请求过于频繁，稍后自动重试'
+      });
+      this.retry(30000);
+      return;
+    }
+
+    this.failures += 1;
+    const shouldFallback =
+      this.failures >= 3 ||
+      error?.code === 'empty' ||
+      error?.code === 'invalid-json' ||
+      code === 'timeout';
+
+    if (shouldFallback) {
+      await this.tryDomFallback(error);
+      return;
+    }
+
+    this.setStatus({
+      state: 'error',
+      code: 'api',
+      threadId: this.route.threadId,
+      message: '抓取失败，正在重试…'
+    });
+    this.retry(BACKOFF[Math.min(this.failures - 1, BACKOFF.length - 1)]);
+  }
+
+  retry(delay) {
+    const threadId = this.route.threadId;
+    clearTimeout(this.retryTimer);
+    this.retryTimer = setTimeout(() => {
+      if (this.route.threadId === threadId) this.sync('retry');
+    }, delay);
+  }
+
+  async tryDomFallback(cause) {
+    const threadId = this.route.threadId;
+    const url = this.route.url;
+
+    try {
+      const thread = extractDomThread({ threadId, url });
+      if (!thread || !thread.turns.length) {
+        throw new Error('页面上没有可读取的问答');
+      }
+
+      const skip = this.captureModesToSkip(thread);
+      if (skip) {
+        this.thread = thread;
+        this.pauseUntil = Date.now() + 30000;
+        this.setStatus({
+          state: 'paused',
+          threadId,
+          thread,
+          turnCount: thread.turns.length,
+          message: skip
+        });
+        return;
+      }
+
+      const response = await sendMessage({ type: 'captureThread', thread });
+      if (!response?.ok) throw new Error(response?.error || '保存失败');
+
+      this.thread = response.thread || thread;
+      this.lastSignature = threadSignature(thread);
+      this.setStatus({
+        state: 'fallback',
+        threadId,
+        thread: this.thread,
+        turnCount: this.thread.turns.length,
+        message: 'API 不可用，已用页面内容保存（可能不完整）'
+      });
+    } catch (fallbackError) {
+      this.setStatus({
+        state: 'error',
+        code: 'fallback',
+        threadId,
+        message: `抓取失败：${cause?.message || fallbackError?.message || '未知错误'}`
+      });
+      this.retry(30000);
+    }
+  }
+
+  getStatus() {
+    return {
+      state: this.status.state,
+      code: this.status.code || '',
+      message: this.status.message || '',
+      threadId: this.route.threadId,
+      title: this.thread?.title || '',
+      turnCount: this.thread?.turns?.length || 0,
+      isIncognito: Boolean(this.thread?.isIncognito),
+      expiresAt: this.thread?.expiresAt || '',
+      captureSource: this.thread?.captureSource || this.status.thread?.captureSource || '',
+      truncated: Boolean(this.thread?.truncated)
+    };
+  }
+
+  setStatus(patch) {
+    this.status = { ...this.status, ...patch };
+    this.overlay.update(this.status);
+  }
+}

@@ -1,0 +1,9 @@
+node_modules/
+dist/
+release/
+test/artifacts/
+.playwright-mcp/
+*.log
+.DS_Store
+.claude/settings.local.json
+run_ledger.jsonl
