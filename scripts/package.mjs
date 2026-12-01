@@ -27,6 +27,7 @@ await cp(path.join(root, 'dist'), path.join(stage, 'extension'), { recursive: tr
 await cp(path.join(root, 'INSTALL.html'), path.join(stage, 'INSTALL.html'));
 await cp(path.join(root, 'INSTALL.md'), path.join(stage, 'INSTALL.md'));
 await cp(path.join(root, 'README.md'), path.join(stage, 'README.md'));
+await cp(path.join(root, 'README.zh-CN.md'), path.join(stage, 'README.zh-CN.md'));
 await cp(path.join(root, 'docs'), path.join(stage, 'docs'), { recursive: true });
 
 const builtAt = new Date().toISOString();
