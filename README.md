@@ -12,10 +12,10 @@ Inspired by Chat Memo: a floating status pill, an extension popup, and a searcha
 
 ## Download
 
-- For the v0.2.0 acceptance build, unzip the supplied `perplexity-memo-v0.2.0.zip` or build it locally with `npm run package`.
-- For published builds, see the [latest GitHub release](https://github.com/Jonathanthebuilder/Perplexity-Chatsaver/releases/latest).
+- [Download Perplexity Memo v0.2.0](https://github.com/Jonathanthebuilder/Perplexity-Chatsaver/releases/download/v0.2.0/perplexity-memo-v0.2.0.zip)
+- [SHA-256 checksum](https://github.com/Jonathanthebuilder/Perplexity-Chatsaver/releases/download/v0.2.0/perplexity-memo-v0.2.0.zip.sha256) · [Release notes](https://github.com/Jonathanthebuilder/Perplexity-Chatsaver/releases/tag/v0.2.0)
 
-The ZIP contains the unpacked extension, a Chinese step-by-step guide (`INSTALL.html`), a README, and screenshots. After unzipping, load the `extension/` folder — see the quick install below.
+The ZIP contains the unpacked extension, a Chinese step-by-step guide (`INSTALL.html`), both READMEs, and screenshots. After unzipping, load the `extension/` folder.
 
 ## Why this exists
 
@@ -30,7 +30,9 @@ The ZIP contains the unpacked extension, a Chinese step-by-step guide (`INSTALL.
 - **Incognito-aware**: labels Incognito sessions and shows the server-side expiry countdown.
 - **Complete transcripts**: questions, answers, model, timestamps, and structured sources (title / URL / domain / snippet).
 - **Three export formats**: Markdown with frontmatter, normalized JSON, and standalone single-file HTML.
-- **Local library**: search titles, questions, and answers; filter Incognito / normal; bulk export and delete.
+- **Turn-level search.** Search titles, questions, answers, and sources. Open a matching turn directly and return to it after refreshing the library.
+- **Research briefs.** Select turns across conversations, add follow-up notes, and export them with source links as Markdown.
+- **JSON backup and restore.** Export a full local backup or import an existing backup from the library settings.
 - **DOM fallback**: if Perplexity's internal endpoint changes or fails, the extension saves what it can from the rendered page and marks the result as partial.
 - **Settings**: separate toggles for normal and Incognito capture, auto-save, retention, overlay visibility, and export options.
 - **Local-only**: no server, no account, no telemetry.
@@ -78,10 +80,10 @@ Perplexity's own Incognito mode does **not** require this setting.
 
 ## Usage
 
-1. Open Perplexity, chat normally, or click the Incognito icon.
+1. Open Perplexity and start a conversation. To auto-save Incognito conversations, first enable Incognito capture in the extension popup.
 2. Use the floating pill to inspect the current transcript, copy Markdown, or export.
-3. Open the popup to see recent conversations, or open the library for search, filters, bulk export, and settings.
-4. Export important conversations regularly. Uninstalling the extension usually removes its local storage.
+3. In the library, search for a turn or select turns and export a research brief.
+4. Use **Export JSON backup** in library settings before uninstalling or moving your archive. Restore it with **Import backup**.
 
 ## Privacy
 
@@ -121,16 +123,16 @@ Key points:
 ## Development
 
 ```bash
-npm test          # 33 unit tests: normalize, merge, exports, route, filename, storage, capture toggles
+npm test          # unit tests for capture, normalization, merging, backup, and export
 npm run build     # build to dist/
 npm run watch     # rebuild on change
 npm run test:e2e  # end-to-end: launch Chrome with the extension against a mock Perplexity page
 npm run package   # build a shareable zip in release/
 ```
 
-- E2E uses `playwright-core` with a local Chrome for Testing and an off-screen window. It covers API capture, the overlay, library, Markdown/JSON/HTML exports, export-all, popup, DOM fallback, Incognito and normal capture toggles, normal-mode capture, and pagination.
-- If Playwright Chromium is not installed: `npx playwright install chromium`.
-- Unit tests and E2E do not touch a real Perplexity account. The real API contract was validated separately against a live Incognito session (4 turns, 10 structured sources).
+- E2E uses `playwright-core` and runs Chrome for Testing headlessly by default. Set `PPM_HEADED=1` to run it with a visible window.
+- Install the test browser with `npx playwright-core install chromium`.
+- The v0.2.0 browser suite uses mock Perplexity responses. A v0.1.0 capture was separately checked against a live Incognito session.
 
 ## Known limitations
 

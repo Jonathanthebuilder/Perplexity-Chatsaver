@@ -10,8 +10,8 @@
 
 ## 下载
 
-- 验收 0.2.0 时，请解压随验收交付的 ZIP，也可以运行 `npm run package` 在本机生成安装包。
-- 已公开发布的版本见 [GitHub 最新 Release](https://github.com/Jonathanthebuilder/Perplexity-Chatsaver/releases/latest)。
+- [下载 Perplexity Memo v0.2.0](https://github.com/Jonathanthebuilder/Perplexity-Chatsaver/releases/download/v0.2.0/perplexity-memo-v0.2.0.zip)
+- [SHA-256 校验文件](https://github.com/Jonathanthebuilder/Perplexity-Chatsaver/releases/download/v0.2.0/perplexity-memo-v0.2.0.zip.sha256) · [发布说明](https://github.com/Jonathanthebuilder/Perplexity-Chatsaver/releases/tag/v0.2.0)
 
 下载解压后，打开包内的 `INSTALL.html` 按步骤安装，或直接看下面的快速安装。
 
@@ -30,7 +30,9 @@
 - **Incognito 识别**：资料库和浮动标签会标记 Incognito，并显示服务端过期倒计时。
 - **完整多轮**：问答、模型、时间、结构化来源（标题 / URL / 域名 / 摘要）。
 - **三种导出**：Markdown（带 frontmatter）、JSON（统一 schema）、单文件 HTML（内联样式，可打印成 PDF）。
-- **资料库**：搜索（标题 / 问题 / 回答）、筛选（全部 / Incognito / 普通）、批量导出 / 删除。
+- **按轮次搜索**。搜索标题、问题、回答和来源，点击结果直达原轮次，刷新资料库后仍能回到同一轮。
+- **研究简报**。跨会话勾选问答，填写待查项，再把选中内容和来源整理成 Markdown。
+- **JSON 备份与恢复**。在资料库设置里导出完整备份或导入已有备份。
 - **DOM 兜底**：内部接口异常时，从页面可见内容尽力保存，并标记"可能不完整"。
 - **设置**：普通 / Incognito 分别开关、自动保存、保留天数、悬浮标签、导出选项。
 - **纯本地**：无服务器、无账号、无遥测。
@@ -43,17 +45,16 @@
 
 ## 安装
 
+1. 解压下载的安装包。
+2. 打开 `chrome://extensions`，开启**开发者模式**。
+3. 点击**加载已解压的扩展程序**，选择安装包中的 `extension/` 文件夹。
+
+从源码安装时，运行以下命令，再加载生成的 `dist/` 文件夹。
+
 ```bash
 npm install
 npm run build
 ```
-
-然后：
-
-1. 打开 `chrome://extensions`
-2. 打开右上角 **开发者模式**
-3. 点击 **加载已解压的扩展程序**
-4. 选择本项目下的 `dist/` 目录
 
 > 如果你想在 **Chrome 浏览器的无痕窗口**里使用，需要在扩展详情里手动开启「在无痕模式下运行」。Perplexity 自身的 Incognito 模式不需要这个设置。
 
@@ -70,14 +71,15 @@ npm run package
 - `perplexity-memo-v0.2.0.zip` — 可直接分享的安装包
 - `perplexity-memo-v0.2.0.zip.sha256` — 校验文件
 
-压缩包内包含 `extension/`（加载这个目录）、`INSTALL.html`（推荐发给朋友直接打开）、`INSTALL.md`、`README.md`、`docs/` 截图和 `VERSION.txt`。
+压缩包内包含 `extension/`、`INSTALL.html`、`INSTALL.md`、中英文 README、截图和 `VERSION.txt`。
 
 ## 使用
 
-1. 打开 [Perplexity](https://www.perplexity.ai/)，正常聊天，或点击顶部的 Incognito 图标进入隐身模式。
+1. 打开 [Perplexity](https://www.perplexity.ai/) 并开始聊天。要自动保存隐身会话，先在扩展弹窗开启「保存 Incognito 会话」。
 2. 右下角会出现 `PM · 已保存 N 轮` 的浮动标签；点击展开当前会话、复制或导出。
 3. 点击扩展图标打开弹窗，或点击「打开资料库」查看全部会话。
-4. 在资料库里可以搜索、筛选、批量导出、删除，或调整保存设置。
+4. 在资料库搜索具体轮次，或勾选需要的轮次并导出研究简报。
+5. 迁移或卸载扩展前，在资料库设置中使用「导出备份 JSON」。恢复时选择「导入备份」。
 
 ## 数据与隐私
 
@@ -117,15 +119,15 @@ Perplexity 页面
 ## 开发与测试
 
 ```bash
-npm test          # 33 个单元测试：归一化、合并、导出、路由、文件名、存储、抓取开关
+npm test          # 采集、归一化、合并、备份与导出单测
 npm run build     # 构建到 dist/
 npm run watch     # 开发监听
 npm run test:e2e  # 端到端：启动带插件的 Chrome，mock Perplexity 页面
 ```
 
-- E2E 使用 `playwright-core` + 本机 Chrome for Testing，会打开一个离屏窗口，覆盖：API 抓取、悬浮标签、资料库、MD/JSON/HTML 导出、导出全部、弹窗、DOM 兜底、Incognito / 普通会话开关、普通会话抓取、分页。
-- 如果本机没有 Playwright Chromium：`npx playwright install chromium`。
-- 单元测试与 E2E 均不接触真实 Perplexity 账号；真实接口契约另行用登录态验证过（4 轮 Incognito、10 条结构化来源）。
+- E2E 使用 `playwright-core` 和本机 Chrome for Testing，默认无界面运行。设置 `PPM_HEADED=1` 可显示浏览器窗口。
+- 用 `npx playwright-core install chromium` 安装测试浏览器。
+- v0.2.0 的浏览器测试使用模拟 Perplexity 响应，v0.1.0 曾另行验证真实 Incognito 会话的抓取。
 
 ## 已知限制
 
