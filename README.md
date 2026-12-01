@@ -16,7 +16,7 @@ Inspired by Chat Memo: a floating status pill, an extension popup, and a searcha
 - **[Direct ZIP — v0.1.0](https://github.com/Jonathanthebuilder/Perplexity-Chatsaver/releases/download/v0.1.0/perplexity-memo-v0.1.0.zip)** (~0.38 MB)
 - [SHA256 checksum](https://github.com/Jonathanthebuilder/Perplexity-Chatsaver/releases/download/v0.1.0/perplexity-memo-v0.1.0.zip.sha256)
 
-The ZIP contains the unpacked extension, a Chinese step-by-step guide (`INSTALL.html`), this README, and screenshots. After unzipping, load the `extension/` folder — see the quick install below.
+The ZIP contains the unpacked extension, a Chinese step-by-step guide (`INSTALL.html`), a README, and screenshots. After unzipping, load the `extension/` folder — see the quick install below.
 
 ## Why this exists
 

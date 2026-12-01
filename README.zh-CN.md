@@ -71,7 +71,7 @@ npm run package
 - `perplexity-memo-v0.1.0.zip` — 可直接分享的安装包
 - `perplexity-memo-v0.1.0.zip.sha256` — 校验文件
 
-压缩包内包含 `extension/`（加载这个目录）、`INSTALL.html`（推荐发给朋友直接打开）、`INSTALL.md`、`README.md` / `README.zh-CN.md`、`docs/` 截图和 `VERSION.txt`。
+压缩包内包含 `extension/`（加载这个目录）、`INSTALL.html`（推荐发给朋友直接打开）、`INSTALL.md`、`README.md`、`docs/` 截图和 `VERSION.txt`。
 
 ## 使用
 
