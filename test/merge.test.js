@@ -102,3 +102,118 @@ test('mergeThread preserves earliest creation time and latest update time', () =
   assert.equal(merged.createdAt, '2026-12-01T07:00:00.000Z');
   assert.equal(merged.updatedAt, '2026-12-01T10:00:00.000Z');
 });
+
+test('mergeThread keeps two different API UUIDs with the same query separate', () => {
+  const first = thread('t1', [turn('A', 'same question', 'answer A')]);
+  const second = thread('t1', [turn('B', 'same question', 'answer B')]);
+
+  const merged = mergeThread(first, second);
+  assert.equal(merged.turns.length, 2);
+  assert.deepEqual(merged.turns.map((item) => item.id).sort(), ['A', 'B']);
+});
+
+test('mergeThread does not let an earlier complete answer overwrite a newer one', () => {
+  const newer = thread('t1', [turn('1', 'q1', 'newer answer', { updatedAt: '2026-12-01T09:00:00.000Z' })], {
+    updatedAt: '2026-12-01T09:00:00.000Z'
+  });
+  const older = thread('t1', [turn('1', 'q1', 'much longer older answer', { updatedAt: '2026-12-01T07:00:00.000Z', completeness: 'complete' })], {
+    updatedAt: '2026-12-01T07:00:00.000Z'
+  });
+
+  const merged = mergeThread(newer, older);
+  assert.equal(merged.turns[0].answerMarkdown, 'newer answer');
+});
+
+test('threadSignature changes when source metadata changes', () => {
+  const first = thread('t1', [turn('1', 'q1', 'a1', { sources: [{ title: 'x', url: 'https://example.com', snippet: 'old' }] })]);
+  const changed = thread('t1', [turn('1', 'q1', 'a1', { sources: [{ title: 'x', url: 'https://example.com', snippet: 'new' }] })]);
+  assert.notEqual(threadSignature(first), threadSignature(changed));
+});
+
+test('mergeThread aligns DOM and API turns with the same unique query', () => {
+  const dom = thread('t1', [turn('dom-1', 'same question', 'partial', { completeness: 'partial', captureSource: 'dom' })], { captureSource: 'dom' });
+  const api = thread('t1', [turn('api-1', 'same question', 'full', { captureSource: 'api' })], { captureSource: 'api' });
+
+  const merged = mergeThread(dom, api);
+  assert.equal(merged.turns.length, 1);
+  assert.equal(merged.turns[0].answerMarkdown, 'full');
+  assert.equal(merged.turns[0].anchor, 'dom-1');
+});
+
+test('mergeThread replaces a different answer even when the new evidence arrays are empty', () => {
+  const oldTurn = turn('1', 'q1', 'old answer', {
+    sources: [{ title: 'old', url: 'https://old.example', snippet: 'old snippet' }],
+    citations: [{ title: 'old citation', url: 'https://old.example/cite' }],
+    model: 'old-model',
+    updatedAt: '2026-12-01T08:01:05.000Z'
+  });
+  const newTurn = turn('1', 'q1', 'new answer', {
+    sources: [],
+    citations: [],
+    model: 'new-model',
+    updatedAt: '2026-12-01T08:02:05.000Z'
+  });
+
+  const merged = mergeThread(thread('t1', [oldTurn]), thread('t1', [newTurn]));
+  assert.equal(merged.turns[0].answerMarkdown, 'new answer');
+  assert.deepEqual(merged.turns[0].sources, []);
+  assert.deepEqual(merged.turns[0].citations, []);
+  assert.equal(merged.turns[0].model, 'new-model');
+});
+
+test('mergeThread does not attach incoming evidence when retaining an older answer', () => {
+  const oldTurn = turn('1', 'q1', 'retained answer', {
+    sources: [{ title: 'retained', url: 'https://retained.example' }],
+    citations: [{ title: 'retained citation', url: 'https://retained.example/cite' }],
+    model: 'retained-model',
+    completeness: 'complete',
+    updatedAt: '2026-12-01T08:03:05.000Z'
+  });
+  const incoming = turn('1', 'q1', 'incoming partial answer', {
+    completeness: 'partial',
+    sources: [{ title: 'incoming', url: 'https://incoming.example' }],
+    citations: [{ title: 'incoming citation', url: 'https://incoming.example/cite' }],
+    model: 'incoming-model',
+    updatedAt: '2026-12-01T08:02:05.000Z'
+  });
+
+  const merged = mergeThread(thread('t1', [oldTurn]), thread('t1', [incoming]));
+  assert.equal(merged.turns[0].answerMarkdown, 'retained answer');
+  assert.equal(merged.turns[0].sources[0].url, 'https://retained.example');
+  assert.equal(merged.turns[0].citations[0].url, 'https://retained.example/cite');
+  assert.equal(merged.turns[0].model, 'retained-model');
+});
+
+test('mergeThread supplements evidence only for the same body without contrary timing', () => {
+  const oldTurn = turn('1', 'q1', 'same answer', {
+    sources: [],
+    citations: [],
+    model: '',
+    updatedAt: '2026-12-01T08:01:05.000Z'
+  });
+  const incoming = turn('1', 'q1', 'same answer', {
+    sources: [{ title: 'added', url: 'https://added.example' }],
+    citations: [{ title: 'added citation', url: 'https://added.example/cite' }],
+    model: 'added-model',
+    updatedAt: '2026-12-01T08:02:05.000Z'
+  });
+
+  const merged = mergeThread(thread('t1', [oldTurn]), thread('t1', [incoming]));
+  assert.equal(merged.turns[0].sources[0].url, 'https://added.example');
+  assert.equal(merged.turns[0].citations[0].url, 'https://added.example/cite');
+
+  const contraryOld = turn('1', 'q1', 'same answer', {
+    sources: [],
+    citations: [],
+    model: '',
+    updatedAt: '2026-12-01T08:03:05.000Z'
+  });
+  const contraryIncoming = turn('1', 'q1', 'same answer', {
+    sources: [{ title: 'should-not-apply', url: 'https://should-not-apply.example' }],
+    citations: [],
+    model: 'should-not-apply',
+    updatedAt: '2026-12-01T08:01:05.000Z'
+  });
+  const retained = mergeThread(thread('t1', [contraryOld]), thread('t1', [contraryIncoming]));
+  assert.deepEqual(retained.turns[0].sources, []);
+});

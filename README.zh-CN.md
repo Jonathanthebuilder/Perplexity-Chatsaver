@@ -10,9 +10,8 @@
 
 ## 下载
 
-- **[最新 Release](https://github.com/Jonathanthebuilder/Perplexity-Chatsaver/releases/latest)**
-- **[直接下载 zip — v0.1.0](https://github.com/Jonathanthebuilder/Perplexity-Chatsaver/releases/download/v0.1.0/perplexity-memo-v0.1.0.zip)**（约 0.38 MB）
-- [SHA256 校验文件](https://github.com/Jonathanthebuilder/Perplexity-Chatsaver/releases/download/v0.1.0/perplexity-memo-v0.1.0.zip.sha256)
+- 验收 0.2.0 时，请解压随验收交付的 ZIP，也可以运行 `npm run package` 在本机生成安装包。
+- 已公开发布的版本见 [GitHub 最新 Release](https://github.com/Jonathanthebuilder/Perplexity-Chatsaver/releases/latest)。
 
 下载解压后，打开包内的 `INSTALL.html` 按步骤安装，或直接看下面的快速安装。
 
@@ -68,8 +67,8 @@ npm run package
 
 会在 `release/` 生成：
 
-- `perplexity-memo-v0.1.0.zip` — 可直接分享的安装包
-- `perplexity-memo-v0.1.0.zip.sha256` — 校验文件
+- `perplexity-memo-v0.2.0.zip` — 可直接分享的安装包
+- `perplexity-memo-v0.2.0.zip.sha256` — 校验文件
 
 压缩包内包含 `extension/`（加载这个目录）、`INSTALL.html`（推荐发给朋友直接打开）、`INSTALL.md`、`README.md`、`docs/` 截图和 `VERSION.txt`。
 
@@ -86,7 +85,7 @@ npm run package
 - 不使用任何第三方服务，不上传对话，不注入远程代码。
 - 内容脚本只访问 `www.perplexity.ai` 的同源接口；没有 `<all_urls>`、`webRequest`、`tabs` 等宽权限。
 - 本地记录默认永久保留；可在设置里改为 30 / 90 天，或一键清空全部 / 仅 Incognito 记录。
-- **注意**：Incognito 的本意是"不留痕"，本插件会把它持久化到本地。首次使用时请确认这符合你的预期。
+- Incognito 自动保存默认关闭。需要归档这类会话时，请在扩展弹窗开启保存。
 
 ## 工作原理
 

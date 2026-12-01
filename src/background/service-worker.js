@@ -1,14 +1,18 @@
 import { DEFAULT_SETTINGS, STORAGE } from '../core/constants.js';
 import { getSettings, resetSettings, saveSettings } from '../core/settings.js';
+import { parseRoute } from '../core/route.js';
 import {
   clearAll,
   cleanupRetention,
   deleteThread,
   getIndex,
+  getDeletedIds,
   getThread,
   rebuildIndex,
-  saveThread
+  saveThread,
+  unblockDeleted
 } from '../core/storage.js';
+import { importBackup } from '../core/backup.js';
 
 const CLEANUP_ALARM = 'ppm-cleanup';
 let writeChain = Promise.resolve();
@@ -42,30 +46,81 @@ async function runCleanup() {
 }
 
 chrome.runtime.onInstalled.addListener(() => {
-  initialize().catch((error) => console.error('[Perplexity Memo] init failed', error));
+  enqueue(() => initialize()).catch((error) => console.error('[Perplexity Memo] init failed', error));
 });
 
 chrome.runtime.onStartup.addListener(() => {
-  initialize().catch((error) => console.error('[Perplexity Memo] startup failed', error));
+  enqueue(() => initialize()).catch((error) => console.error('[Perplexity Memo] init failed', error));
 });
 
 chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name !== CLEANUP_ALARM) return;
-  runCleanup().catch((error) => console.error('[Perplexity Memo] cleanup failed', error));
+  enqueue(() => runCleanup()).catch((error) => console.error('[Perplexity Memo] cleanup failed', error));
 });
 
-chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   const type = message?.type;
 
   if (type === 'captureThread') {
     return respond(
       enqueue(async () => {
-        const result = await saveThread(message.thread);
+        const settings = await getSettings();
+        const thread = message.thread;
+        if (!thread?.id) throw new Error('Cannot capture a thread without an id');
+
+        // Real source / sender checks: only content scripts on Perplexity may capture.
+        const senderUrl = sender?.url || sender?.tab?.url || '';
+        if (!senderUrl || !/^https:\/\/(www\.)?perplexity\.ai\//.test(senderUrl)) {
+          throw new Error('Invalid capture source');
+        }
+        const route = parseRoute(senderUrl);
+        if (!route.threadId || route.threadId !== thread.id) {
+          throw new Error('Invalid capture source');
+        }
+        if (sender?.frameId !== 0) {
+          throw new Error('Invalid capture frame');
+        }
+        if (!sender?.tab?.id) {
+          throw new Error('Invalid capture tab');
+        }
+
+        const chromeIncognito = Boolean(sender?.tab?.incognito);
+        const privacy = thread.privacyState || (thread.isIncognito ? 'incognito' : 'unknown');
+
+        // Manual saves may bypass capture toggles and unknown-privacy auto-skip,
+        // but they still need an explicit user action.
+        const manual = Boolean(message.manual);
+        if (!manual) {
+          // Unknown site privacy is never auto-archived, including Chrome incognito tabs.
+          if (privacy === 'unknown') throw new Error('隐私状态未知，未自动持久化');
+          const incognitoCapture = privacy === 'incognito' || chromeIncognito;
+          if (incognitoCapture && !settings.capture.incognito) throw new Error('Incognito 保存已在设置中关闭');
+          // Normal-site settings only gate the non-incognito path.
+          if (privacy === 'normal' && !chromeIncognito && !settings.capture.normal) throw new Error('普通会话保存已在设置中关闭');
+        }
+        if (!settings.autoSave && !manual) throw new Error('自动保存已关闭');
+
+        // Deleted-session block: auto capture cannot recreate deleted threads.
+        const deleted = await getDeletedIds();
+        if (deleted.includes(thread.id) && !manual) {
+          throw new Error('该会话已被删除，自动捕获已阻止');
+        }
+        if (manual && deleted.includes(thread.id)) {
+          await unblockDeleted([thread.id]);
+        }
+
+        if (chromeIncognito) {
+          thread.chromeIncognito = true;
+        }
+
+        const result = await saveThread(thread);
         return {
           changed: result.changed,
           thread: result.thread,
           turnCount: result.thread?.turns?.length || 0,
-          isIncognito: Boolean(result.thread?.isIncognito)
+          isIncognito: Boolean(result.thread?.isIncognito),
+          privacyState: result.thread?.privacyState || privacy,
+          chromeIncognito: Boolean(result.thread?.chromeIncognito || chromeIncognito)
         };
       }),
       sendResponse
@@ -97,11 +152,15 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   }
 
   if (type === 'setSettings') {
-    return respond(saveSettings(message.patch || {}), sendResponse);
+    return respond(enqueue(() => saveSettings(message.patch || {})), sendResponse);
   }
 
   if (type === 'resetSettings') {
-    return respond(resetSettings(), sendResponse);
+    return respond(enqueue(() => resetSettings()), sendResponse);
+  }
+
+  if (type === 'importBackup') {
+    return respond(enqueue(() => importBackup(message.data, message.options || {})), sendResponse);
   }
 
   if (type === 'openLibrary') {

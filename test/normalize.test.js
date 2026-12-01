@@ -109,3 +109,91 @@ test('normalizeThread handles an empty payload', () => {
   assert.equal(thread.title, 'Untitled conversation');
   assert.equal(thread.isIncognito, false);
 });
+
+test('normalizeThread marks plan-only turns as partial plans', () => {
+  const thread = normalizeThread(planOnly, { threadId: 'thread-plan' });
+  assert.equal(thread.turns[0].completeness, 'partial');
+  assert.equal(thread.turns[0].isPlan, true);
+  assert.equal(thread.turns[0].planOnly, true);
+});
+
+test('normalizeThread keeps known privacy state instead of unknown downgrade', () => {
+  const payload = {
+    ...fixture,
+    privacy_state: 'NORMAL',
+    entries: fixture.entries.map((entry) => ({ ...entry, privacy_state: 'UNKNOWN' }))
+  };
+  // Add one known normal entry to ensure known state wins.
+  payload.entries[0] = { ...payload.entries[0], privacy_state: 'NORMAL' };
+  const thread = normalizeThread(payload, { threadId: 'thread-privacy' });
+  assert.equal(thread.privacyState, 'normal');
+});
+
+test('normalizeThread updates a repeated entry id with newer content', () => {
+  const emptyEntry = { ...fixture.entries[0], blocks: [] };
+  const richer = { ...fixture.entries[0], entry_updated_datetime: '2026-12-01T09:00:00+00:00' };
+  const thread = normalizeThread(
+    { thread_metadata: fixture.thread_metadata, entries: [emptyEntry, richer] },
+    { threadId: 'duplicate-newer' }
+  );
+  assert.equal(thread.turns.length, 1);
+  assert.match(thread.turns[0].answerMarkdown, /二分查找/);
+});
+
+test('normalizeThread replaces duplicate entry even when new sources and citations are empty', () => {
+  const oldEntry = {
+    ...fixture.entries[0],
+    uuid: 'same-entry',
+    entry_created_datetime: '2026-12-01T08:10:00.000+00:00',
+    entry_updated_datetime: '2026-12-01T08:10:05.000+00:00',
+    blocks: [
+      { intended_usage: 'ask_text', markdown_block: { answer: 'old answer', chunks: ['old answer'] } },
+      { intended_usage: 'pro_search_steps', web_result_block: { web_results: [{ name: 'Old source', url: 'https://old.example/source', snippet: 'old' }] } }
+    ]
+  };
+  const newEntry = {
+    ...fixture.entries[0],
+    uuid: 'same-entry',
+    entry_created_datetime: '2026-12-01T08:11:00.000+00:00',
+    entry_updated_datetime: '2026-12-01T08:11:05.000+00:00',
+    blocks: [
+      { intended_usage: 'ask_text', markdown_block: { answer: 'new answer', chunks: ['new answer'] } }
+    ]
+  };
+  const thread = normalizeThread(
+    { thread_metadata: fixture.thread_metadata, entries: [oldEntry, newEntry] },
+    { threadId: 'duplicate-empty-evidence' }
+  );
+  assert.equal(thread.turns.length, 1);
+  assert.equal(thread.turns[0].answerMarkdown, 'new answer');
+  assert.deepEqual(thread.turns[0].sources, []);
+  assert.deepEqual(thread.turns[0].citations, []);
+});
+
+test('normalizeThread does not carry incoming evidence when retaining an older duplicate answer', () => {
+  const oldEntry = {
+    ...fixture.entries[0],
+    uuid: 'same-entry',
+    entry_created_datetime: '2026-12-01T08:12:00.000+00:00',
+    entry_updated_datetime: '2026-12-01T08:12:05.000+00:00',
+    blocks: [
+      { intended_usage: 'ask_text', markdown_block: { answer: 'retained answer', chunks: ['retained answer'] } }
+    ]
+  };
+  const incoming = {
+    ...fixture.entries[0],
+    uuid: 'same-entry',
+    entry_created_datetime: '2026-12-01T08:10:00.000+00:00',
+    entry_updated_datetime: '2026-12-01T08:10:05.000+00:00',
+    blocks: [
+      { intended_usage: 'ask_text', markdown_block: { answer: 'older incoming answer', chunks: ['older incoming answer'] } },
+      { intended_usage: 'pro_search_steps', web_result_block: { web_results: [{ name: 'Incoming source', url: 'https://incoming.example/source' }] } }
+    ]
+  };
+  const thread = normalizeThread(
+    { thread_metadata: fixture.thread_metadata, entries: [oldEntry, incoming] },
+    { threadId: 'duplicate-retained-evidence' }
+  );
+  assert.equal(thread.turns[0].answerMarkdown, 'retained answer');
+  assert.deepEqual(thread.turns[0].sources, []);
+});

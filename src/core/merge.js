@@ -12,6 +12,26 @@ function earlier(left, right) {
   return left <= right ? left : right;
 }
 
+function normalizeQuery(value) {
+  return String(value || '').trim().toLowerCase().replace(/\s+/g, ' ');
+}
+
+function turnAnchor(turn) {
+  if (!turn) return '';
+  if (turn.anchor) return turn.anchor;
+  if (turn.id) return turn.id;
+  return '';
+}
+
+function mergePrivacy(existing, incoming, existingIncognito, incomingIncognito) {
+  if (existingIncognito || incomingIncognito || existing === 'incognito' || incoming === 'incognito') {
+    return 'incognito';
+  }
+  if (existing && existing !== 'unknown') return existing;
+  if (incoming && incoming !== 'unknown') return incoming;
+  return existing || incoming || 'unknown';
+}
+
 function mergeTurnSource(previous, next) {
   if (!previous) return next.captureSource || 'api';
   if (previous.captureSource === 'api' || next.captureSource === 'api') return 'api';
@@ -19,17 +39,94 @@ function mergeTurnSource(previous, next) {
   return 'mixed';
 }
 
+function contraryTiming(previousTime, nextTime) {
+  return Boolean(previousTime && nextTime && nextTime < previousTime);
+}
+
 function mergeTurn(previous, next) {
-  if (!previous) return next;
+  if (!previous) {
+    return {
+      ...next,
+      anchor: next.anchor || next.id || turnAnchor(next)
+    };
+  }
 
   const previousComplete = previous.completeness === 'complete' && Boolean(previous.answerMarkdown);
   const nextComplete = next.completeness === 'complete' && Boolean(next.answerMarkdown);
 
-  let answerMarkdown = next.answerMarkdown;
-  if (!nextComplete && previousComplete) answerMarkdown = previous.answerMarkdown;
-  if (!answerMarkdown) answerMarkdown = previous.answerMarkdown || '';
+  const previousTime = previous.updatedAt || previous.createdAt || '';
+  const nextTime = next.updatedAt || next.createdAt || '';
 
-  const sources = next.sources?.length ? next.sources : previous.sources || [];
+  let useNext = false;
+  if (next.answerMarkdown) {
+    if (!previousComplete) useNext = true;
+    else if (nextComplete) {
+      if (!contraryTiming(previousTime, nextTime)) useNext = true;
+    }
+  }
+
+  const sameText = Boolean(previous.answerMarkdown) && previous.answerMarkdown === next.answerMarkdown;
+  const noContraryTiming = !contraryTiming(previousTime, nextTime);
+
+  let answerMarkdown = previous.answerMarkdown || '';
+  if (next.answerMarkdown) {
+    if (useNext || !previous.answerMarkdown) {
+      answerMarkdown = next.answerMarkdown;
+    }
+  }
+  if (!answerMarkdown) answerMarkdown = next.answerMarkdown || previous.answerMarkdown || '';
+
+  const nextId =
+    next.captureSource === 'api' && next.id
+      ? next.id
+      : previous.id || next.id;
+  const anchor = previous.anchor || next.anchor || turnAnchor(previous) || turnAnchor(next);
+
+  let sources;
+  let citations;
+  let model;
+  let status;
+  let completeness;
+  let answerType;
+  let isPlan;
+  let planOnly;
+
+  if (useNext) {
+    // Replacing the answer means every piece of evidence follows the new version,
+    // including empty source/citation arrays.
+    sources = Array.isArray(next.sources) ? next.sources : (next.sources || []);
+    citations = Array.isArray(next.citations) ? next.citations : (next.citations || []);
+    model = next.model || previous.model;
+    status = next.status || previous.status;
+    completeness = next.completeness || (nextComplete ? 'complete' : 'partial');
+    answerType = next.answerType || previous.answerType;
+    isPlan = typeof next.isPlan === 'boolean' ? next.isPlan : previous.isPlan;
+    planOnly = typeof next.planOnly === 'boolean' ? next.planOnly : previous.planOnly;
+  } else if (sameText && noContraryTiming) {
+    // Same body: supplement missing evidence, but never downgrade existing evidence
+    // with an older or contrary-timed version.
+    sources = (next.sources?.length ? next.sources : (previous.sources || []));
+    citations = (next.citations?.length ? next.citations : (previous.citations || []));
+    model = next.model || previous.model;
+    status = previous.status || next.status;
+    completeness = previousComplete || nextComplete ? 'complete' : (previous.completeness || next.completeness || 'partial');
+    answerType = previous.answerType || next.answerType;
+    isPlan = typeof previous.isPlan === 'boolean' ? previous.isPlan : next.isPlan;
+    planOnly = typeof previous.planOnly === 'boolean' ? previous.planOnly : next.planOnly;
+  } else {
+    // Retain the previous answer and all evidence tied to it.
+    sources = previous.sources || [];
+    citations = previous.citations || [];
+    model = previous.model || next.model;
+    status = previous.status || next.status;
+    completeness = previous.completeness || next.completeness || 'partial';
+    answerType = previous.answerType || next.answerType;
+    isPlan = typeof previous.isPlan === 'boolean' ? previous.isPlan : next.isPlan;
+    planOnly = typeof previous.planOnly === 'boolean' ? previous.planOnly : next.planOnly;
+  }
+
+  if (!(previousComplete || nextComplete)) completeness = 'partial';
+  if (useNext && !nextComplete && !previousComplete) completeness = 'partial';
 
   return {
     ...previous,
@@ -37,12 +134,18 @@ function mergeTurn(previous, next) {
     query: next.query || previous.query,
     answerMarkdown,
     sources,
-    status: nextComplete ? next.status : previous.status || next.status,
-    completeness: nextComplete || previousComplete ? 'complete' : 'partial',
+    citations,
+    status,
+    completeness,
     captureSource: mergeTurnSource(previous, next),
-    model: next.model || previous.model,
+    model,
+    answerType,
+    isPlan,
+    planOnly,
     createdAt: earlier(previous.createdAt, next.createdAt),
-    updatedAt: later(previous.updatedAt, next.updatedAt)
+    updatedAt: useNext ? (nextTime || previousTime) : (sameText && noContraryTiming ? later(previous.updatedAt, next.updatedAt) : (previous.updatedAt || previousTime)),
+    id: nextId,
+    anchor
   };
 }
 
@@ -65,20 +168,67 @@ function resolveThreadSource(turns) {
   return 'mixed';
 }
 
+function isDomSource(turn) {
+  return turn?.captureSource === 'dom';
+}
+
+function findMatchingTurn(existingTurns, incomingTurn, used, incomingTurns) {
+  if (incomingTurn.id && existingTurns.some((turn) => !used.has(turn) && turn.id === incomingTurn.id)) {
+    return existingTurns.find((turn) => !used.has(turn) && turn.id === incomingTurn.id);
+  }
+
+  const incomingSourceDom = isDomSource(incomingTurn);
+  const incomingQuery = normalizeQuery(incomingTurn.query);
+
+  // Cross-source alignment only: one side DOM, the other not.
+  if (incomingQuery) {
+    const candidates = existingTurns.filter((turn) => {
+      if (used.has(turn)) return false;
+      if (isDomSource(turn) === incomingSourceDom) return false; // cross-source only
+      if (normalizeQuery(turn.query) !== incomingQuery) return false;
+      return true;
+    });
+
+    // Both sides unique.
+    const incomingSameQueryCount = (incomingTurns || []).filter((turn) => normalizeQuery(turn.query) === incomingQuery).length;
+    if (candidates.length === 1 && incomingSameQueryCount === 1) {
+      return candidates[0];
+    }
+  }
+
+  return null;
+}
+
 export function mergeThread(existing, incoming) {
   if (!incoming) return existing || null;
   if (!existing) {
-    const turns = sortTurns(incoming.turns || []);
-    return { ...incoming, turns, captureSource: resolveThreadSource(turns) };
+    const turns = sortTurns((incoming.turns || []).map((turn) => ({ ...turn, anchor: turn.anchor || turn.id || turnAnchor(turn) })));
+    return {
+      ...incoming,
+      turns,
+      privacyState: incoming.privacyState || (incoming.isIncognito ? 'incognito' : 'normal'),
+      captureSource: resolveThreadSource(turns)
+    };
   }
 
-  const turnMap = new Map();
-  for (const turn of existing.turns || []) turnMap.set(turn.id, turn);
-  for (const turn of incoming.turns || []) {
-    turnMap.set(turn.id, mergeTurn(turnMap.get(turn.id), turn));
+  const existingTurns = (existing.turns || []).map((turn) => ({ ...turn, anchor: turn.anchor || turn.id || turnAnchor(turn) }));
+  const incomingTurns = (incoming.turns || []).map((turn) => ({ ...turn, anchor: turn.anchor || turn.id || turnAnchor(turn) }));
+
+  const mergedTurns = [...existingTurns];
+  const used = new Set();
+
+  for (const incomingTurn of incomingTurns) {
+    const match = findMatchingTurn(existingTurns, incomingTurn, used, incomingTurns);
+    if (match) {
+      used.add(match);
+      const index = mergedTurns.findIndex((turn) => turn === match);
+      mergedTurns[index] = mergeTurn(match, incomingTurn);
+    } else {
+      mergedTurns.push(mergeTurn(null, incomingTurn));
+    }
   }
 
-  const turns = sortTurns([...turnMap.values()]);
+  const turns = sortTurns(mergedTurns);
   const merged = {
     ...existing,
     ...incoming,
@@ -89,6 +239,7 @@ export function mergeThread(existing, incoming) {
         : incoming.title || existing.title,
     url: incoming.url || existing.url,
     isIncognito: Boolean(existing.isIncognito || incoming.isIncognito),
+    privacyState: mergePrivacy(existing.privacyState, incoming.privacyState, existing.isIncognito, incoming.isIncognito),
     model: incoming.model || existing.model,
     mode: incoming.mode || existing.mode,
     createdAt: existing.createdAt || incoming.createdAt,
@@ -107,13 +258,18 @@ export function threadSignature(thread) {
   if (!thread) return '';
   const turns = thread.turns || [];
   const turnHashes = turns.map((turn) => {
-    const sourceUrls = (turn.sources || []).map((source) => source.url || '').join('|');
-    return `${turn.id}:${hashString(`${turn.query || ''}|${turn.answerMarkdown || ''}|${sourceUrls}`)}`;
+    const sourceMeta = (turn.sources || []).map((source) => `${source.title || ''}|${source.url || ''}|${source.domain || ''}|${source.snippet || ''}|${source.publishedAt || ''}|${source.trustLevel}`).join('||');
+    const citationMeta = JSON.stringify(turn.citations || []);
+    const anchor = turn.anchor || turn.id || '';
+    return `${turn.id || ''}|${anchor}:${hashString(`${turn.query || ''}|${turn.answerMarkdown || ''}|${sourceMeta}|${citationMeta}|${turn.completeness || ''}|${turn.captureSource || ''}|${turn.model || ''}|${turn.status || ''}|${turn.answerType || ''}|${turn.isPlan ? '1' : '0'}|${turn.planOnly ? '1' : '0'}`)}`;
   });
   return [
+    thread.id || '',
     thread.title || '',
     thread.isIncognito ? '1' : '0',
+    thread.privacyState || (thread.isIncognito ? 'incognito' : 'normal'),
     thread.expiresAt || '',
+    thread.truncated ? '1' : '0',
     turns.length,
     thread.updatedAt || '',
     ...turnHashes

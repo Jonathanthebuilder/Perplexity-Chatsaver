@@ -140,7 +140,7 @@ test('getIndex rebuilds a missing index from thread records', async () => {
 
 test('settings merge nested patches and reset to defaults', async () => {
   const defaults = await settingsModule.getSettings();
-  assert.equal(defaults.capture.incognito, true);
+  assert.equal(defaults.capture.incognito, false);
   assert.equal(defaults.autoSave, true);
 
   const updated = await settingsModule.saveSettings({ capture: { incognito: false } });
@@ -148,5 +148,5 @@ test('settings merge nested patches and reset to defaults', async () => {
   assert.equal(updated.capture.normal, true);
 
   const reset = await settingsModule.resetSettings();
-  assert.equal(reset.capture.incognito, true);
+  assert.equal(reset.capture.incognito, false);
 });

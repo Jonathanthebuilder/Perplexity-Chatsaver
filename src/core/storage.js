@@ -13,6 +13,8 @@ export function summarizeThread(thread) {
     title: thread.title || 'Untitled conversation',
     url: thread.url || '',
     isIncognito: Boolean(thread.isIncognito),
+    chromeIncognito: Boolean(thread.chromeIncognito),
+    privacyState: thread.privacyState || (thread.isIncognito || thread.chromeIncognito ? 'incognito' : 'normal'),
     model: thread.model || '',
     turnCount: turns.length,
     createdAt: thread.createdAt || '',
@@ -93,14 +95,16 @@ export async function deleteThread(id) {
   await chrome.storage.local.set({
     [STORAGE.index]: { version: SCHEMA_VERSION, updatedAt: new Date().toISOString(), threads }
   });
+  await markDeleted([id]);
   return { deleted: true };
 }
 
 export async function clearAll({ incognitoOnly = false } = {}) {
   const threads = await getAllThreads();
-  const targets = threads.filter((thread) => !incognitoOnly || thread.isIncognito);
+  const targets = threads.filter((thread) => !incognitoOnly || thread.isIncognito || thread.chromeIncognito);
   if (targets.length) {
     await chrome.storage.local.remove(targets.map((thread) => threadKey(thread.id)));
+    await markDeleted(targets.map((thread) => thread.id));
   }
   await rebuildIndex();
   return { deleted: targets.length };
@@ -113,11 +117,38 @@ export async function cleanupRetention(days) {
   const targets = threads.filter((thread) => (thread.updatedAt || thread.createdAt || '') < cutoff);
   if (targets.length) {
     await chrome.storage.local.remove(targets.map((thread) => threadKey(thread.id)));
+    await markDeleted(targets.map((thread) => thread.id));
     await rebuildIndex();
   }
   return { deleted: targets.length };
 }
 
+
+export async function getDeletedIds() {
+  const stored = (await chrome.storage.local.get(STORAGE.deleted))[STORAGE.deleted];
+  return Array.isArray(stored) ? stored.slice() : [];
+}
+
+export async function markDeleted(ids = []) {
+  const current = new Set(await getDeletedIds());
+  for (const id of ids) if (id) current.add(id);
+  await chrome.storage.local.set({ [STORAGE.deleted]: [...current] });
+  return [...current];
+}
+
+export async function unblockDeleted(ids = []) {
+  const current = new Set(await getDeletedIds());
+  for (const id of ids) current.delete(id);
+  await chrome.storage.local.set({ [STORAGE.deleted]: [...current] });
+  return [...current];
+}
+
+export async function isDeleted(id) {
+  return (await getDeletedIds()).includes(id);
+}
+
 export function emptyIndexForTests() {
   return emptyIndex();
 }
+
+export { validateBackup, extractBackupThreads, importBackup, importThreads, restoreBackup, importJsonBackup, validateBackupPayload } from './backup.js';

@@ -9,16 +9,17 @@ function plainRenderer(markdown) {
   return `<pre class="plain">${escapeHtml(markdown || '')}</pre>`;
 }
 
-function renderSources(turn) {
+function renderSources(turn, includeSnippets) {
   const sources = turn.sources || [];
   if (!sources.length) return '';
   const items = sources
     .map((source) => {
       const url = safeUrl(source.url);
       const domain = source.domain ? ` <span class="domain">${escapeHtml(source.domain)}</span>` : '';
+      const snippet = includeSnippets && source.snippet ? `<div class="snippet">${escapeHtml(source.snippet)}</div>` : '';
       return `<li><a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(
         source.title || source.url
-      )}</a>${domain}</li>`;
+      )}</a>${domain}${snippet}</li>`;
     })
     .join('');
   return `<section class="sources"><h3>Sources</h3><ol>${items}</ol></section>`;
@@ -96,7 +97,7 @@ footer { color: var(--muted); font-size: 12px; margin-top: 40px; text-align: cen
 }
 `;
 
-export function threadToHtml(thread, { renderMarkdown = plainRenderer } = {}) {
+export function threadToHtml(thread, { renderMarkdown = plainRenderer, includeSources = true, includeSnippets = false } = {}) {
   const title = thread.title || 'Perplexity conversation';
   const mode = thread.isIncognito ? 'Incognito' : 'Normal';
   const meta = [
@@ -127,7 +128,7 @@ export function threadToHtml(thread, { renderMarkdown = plainRenderer } = {}) {
             <span class="label">Answer</span>
             ${answer}
           </div>
-          ${renderSources(turn)}
+          ${includeSources ? renderSources(turn, includeSnippets) : ''}
         </section>`;
     })
     .join('');

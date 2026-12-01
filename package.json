@@ -1,6 +1,6 @@
 {
   "name": "perplexity-memo",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "Local-first Chrome extension that auto-saves full multi-turn Perplexity conversations, including Incognito sessions.",

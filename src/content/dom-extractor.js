@@ -88,6 +88,7 @@ export function extractDomThread({ threadId, url }) {
 
     turns.push({
       id: hashString(`${query.text}|${answer.text.slice(0, 80)}|${index}`),
+      anchor: hashString(`${query.text}|${answer.text.slice(0, 80)}|${index}`),
       index: turns.length + 1,
       query: query.text,
       answerMarkdown: answer.text,
@@ -97,19 +98,22 @@ export function extractDomThread({ threadId, url }) {
       model: '',
       createdAt: '',
       updatedAt: '',
-      sources: sourcesFrom(answer.root)
+      sources: sourcesFrom(answer.root),
+      citations: []
     });
   }
 
   if (!turns.length) return null;
 
+  const incognito = isIncognitoPage();
   return {
     schemaVersion: 1,
     id: threadId,
     platform: 'perplexity',
     title: turns[0].query.slice(0, 80),
     url,
-    isIncognito: isIncognitoPage(),
+    isIncognito: incognito,
+    privacyState: incognito ? 'incognito' : 'unknown',
     model: '',
     mode: '',
     createdAt: '',

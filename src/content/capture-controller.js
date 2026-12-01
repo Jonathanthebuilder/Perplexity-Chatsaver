@@ -36,6 +36,8 @@ export class CaptureController {
     this.lastSignature = '';
     this.generation = 0;
     this.pauseUntil = 0;
+    this.lastSavedAt = '';
+    this.lastSavedTurnCount = 0;
   }
 
   setSettings(settings) {
@@ -107,6 +109,7 @@ export class CaptureController {
 
   safetySync() {
     if (!this.route.threadId || !this.settings.autoSave) return;
+    if (Date.now() < this.pauseUntil) return;
     if (Date.now() - this.lastSafetyAt < SAFETY_INTERVAL) return;
     this.lastSafetyAt = Date.now();
     this.sync('safety');
@@ -137,6 +140,8 @@ export class CaptureController {
     const threadId = this.route.threadId;
     const url = this.route.url;
     const generation = this.generation;
+    const manual = reason === 'manual';
+    this.lastManual = manual;
     this.inFlight = true;
     this.lastFetchAt = Date.now();
     this.setStatus({
@@ -147,13 +152,21 @@ export class CaptureController {
     });
 
     try {
-      const { json, truncated } = await fetchThread(threadId);
+      const result = await fetchThread(threadId);
       if (this.route.threadId !== threadId) return;
+
+      if (generation !== this.generation || this.route.threadId !== threadId) return;
+
+      const truncated = Boolean(result?.truncated);
+      const json = result?.json || result;
+      if (result?.failed && !(json?.entries?.length)) {
+        throw new ApiError(result.status || 0, result.code || 'http', 'Request failed', result.retryAfterMs || 0);
+      }
 
       const thread = normalizeThread(json, { threadId, url, truncated });
       if (!thread.turns.length) throw new ApiError(0, 'empty', 'No completed turns yet');
 
-      const skip = this.captureModesToSkip(thread);
+      const skip = this.captureModesToSkip(thread, manual);
       if (skip) {
         this.thread = thread;
         this.pauseUntil = Date.now() + 30000;
@@ -174,25 +187,39 @@ export class CaptureController {
           threadId,
           thread: this.thread,
           turnCount: this.thread.turns.length,
-          message: '已是最新'
+          message: '已是最新',
+          lastSavedAt: this.lastSavedAt,
+          lastSavedTurnCount: this.lastSavedTurnCount
         });
         return;
       }
 
-      const response = await sendMessage({ type: 'captureThread', thread });
+      if (generation !== this.generation || this.route.threadId !== threadId) return;
+      const response = await sendMessage({ type: "captureThread", thread, manual });
+      if (generation !== this.generation || this.route.threadId !== threadId) return;
       if (!response?.ok) throw new Error(response?.error || '保存失败');
 
       this.lastSignature = signature;
       this.failures = 0;
       this.pauseUntil = 0;
       this.thread = response.thread || thread;
+      this.lastSavedAt = new Date().toISOString();
+      this.lastSavedTurnCount = this.thread?.turns?.length || thread.turns.length;
       this.setStatus({
         state: 'saved',
         threadId,
         thread: this.thread,
         turnCount: this.thread.turns.length,
-        message: '已保存到本地'
+        message: result?.failed ? '已保存（部分/限流后）' : '已保存到本地',
+        lastSavedAt: this.lastSavedAt,
+        lastSavedTurnCount: this.lastSavedTurnCount
       });
+
+      if (result?.failed && result.status === 429) {
+        const delay = result.retryAfterMs && result.retryAfterMs > 0 ? result.retryAfterMs : 30000;
+        this.pauseUntil = Date.now() + delay;
+        this.retry(delay);
+      }
     } catch (error) {
       if (this.route.threadId !== threadId) return;
       await this.handleFailure(error);
@@ -201,17 +228,42 @@ export class CaptureController {
     }
   }
 
-  captureModesToSkip(thread) {
-    if (thread.isIncognito && !this.settings.capture.incognito) {
+  captureModesToSkip(thread, manual = false) {
+    const privacy = thread.privacyState || (thread.isIncognito ? 'incognito' : 'normal');
+    const chromeIncognito = Boolean(thread.chromeIncognito);
+    if (manual) return '';
+    // Conservative: an unknown site privacy state is never auto-archived, even when
+    // the Chrome tab itself is incognito. Manual saves can still proceed.
+    if (privacy === 'unknown') {
+      return '隐私状态未知，未自动持久化';
+    }
+    if ((privacy === 'incognito' || chromeIncognito) && !this.settings.capture.incognito) {
       return 'Incognito 保存已在设置中关闭';
     }
-    if (!thread.isIncognito && !this.settings.capture.normal) {
+    // Normal site settings only gate the non-incognito path; an incognito Chrome
+    // tab using a normal site is still governed by the incognito toggle.
+    if (privacy === 'normal' && !chromeIncognito && !this.settings.capture.normal) {
       return '普通会话保存已在设置中关闭';
     }
     return '';
   }
 
   async handleFailure(error) {
+    const manual = Boolean(this.lastManual);
+    const message = String(error?.message || '');
+    // A deleted-session block is an intentional stable state, not an API failure
+    // and not a reason to fall back to DOM scraping or retry.
+    if (!manual && /已被删除/.test(message)) {
+      this.pauseUntil = Number.POSITIVE_INFINITY;
+      this.setStatus({
+        state: 'paused',
+        threadId: this.route.threadId,
+        thread: this.thread,
+        turnCount: this.thread?.turns?.length || 0,
+        message
+      });
+      return;
+    }
     const code = classifyApiError(error);
 
     if (code === 'auth') {
@@ -237,13 +289,17 @@ export class CaptureController {
     }
 
     if (code === 'rate-limited') {
+      const delay = error?.retryAfterMs && error.retryAfterMs > 0 ? error.retryAfterMs : 30000;
+      this.pauseUntil = Date.now() + delay;
       this.setStatus({
         state: 'error',
         code,
         threadId: this.route.threadId,
-        message: '请求过于频繁，稍后自动重试'
+        message: '请求过于频繁，稍后自动重试',
+        lastSavedAt: this.lastSavedAt,
+        lastSavedTurnCount: this.lastSavedTurnCount
       });
-      this.retry(30000);
+      this.retry(delay);
       return;
     }
 
@@ -255,7 +311,7 @@ export class CaptureController {
       code === 'timeout';
 
     if (shouldFallback) {
-      await this.tryDomFallback(error);
+      await this.tryDomFallback(error, manual);
       return;
     }
 
@@ -276,7 +332,7 @@ export class CaptureController {
     }, delay);
   }
 
-  async tryDomFallback(cause) {
+  async tryDomFallback(cause, manual = false) {
     const threadId = this.route.threadId;
     const url = this.route.url;
 
@@ -286,7 +342,7 @@ export class CaptureController {
         throw new Error('页面上没有可读取的问答');
       }
 
-      const skip = this.captureModesToSkip(thread);
+      const skip = this.captureModesToSkip(thread, manual);
       if (skip) {
         this.thread = thread;
         this.pauseUntil = Date.now() + 30000;
@@ -300,17 +356,23 @@ export class CaptureController {
         return;
       }
 
-      const response = await sendMessage({ type: 'captureThread', thread });
+      if (this.route.threadId !== threadId) return;
+      const response = await sendMessage({ type: "captureThread", thread, manual });
+      if (this.route.threadId !== threadId) return;
       if (!response?.ok) throw new Error(response?.error || '保存失败');
 
       this.thread = response.thread || thread;
       this.lastSignature = threadSignature(thread);
+      this.lastSavedAt = new Date().toISOString();
+      this.lastSavedTurnCount = this.thread?.turns?.length || thread.turns.length;
       this.setStatus({
         state: 'fallback',
         threadId,
         thread: this.thread,
         turnCount: this.thread.turns.length,
-        message: 'API 不可用，已用页面内容保存（可能不完整）'
+        message: 'API 不可用，已用页面内容保存（可能不完整）',
+        lastSavedAt: this.lastSavedAt,
+        lastSavedTurnCount: this.lastSavedTurnCount
       });
     } catch (fallbackError) {
       this.setStatus({
@@ -334,7 +396,11 @@ export class CaptureController {
       isIncognito: Boolean(this.thread?.isIncognito),
       expiresAt: this.thread?.expiresAt || '',
       captureSource: this.thread?.captureSource || this.status.thread?.captureSource || '',
-      truncated: Boolean(this.thread?.truncated)
+      truncated: Boolean(this.thread?.truncated),
+      lastSavedAt: this.lastSavedAt || this.status.lastSavedAt || '',
+      lastSuccessfulAt: this.lastSavedAt || this.status.lastSavedAt || '',
+      lastSavedTurnCount: this.lastSavedTurnCount || this.status.lastSavedTurnCount || 0,
+      lastSuccessfulTurnCount: this.lastSavedTurnCount || this.status.lastSavedTurnCount || 0
     };
   }
 

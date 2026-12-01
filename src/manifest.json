@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Perplexity Memo",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Auto-save full multi-turn Perplexity conversations, including Incognito sessions. Local-only.",
   "minimum_chrome_version": "111",
   "incognito": "spanning",

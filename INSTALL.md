@@ -1,6 +1,6 @@
 # Perplexity Memo 安装指南
 
-**版本 0.1.0 · 非 Perplexity 官方插件**
+**版本 0.2.0 · 非 Perplexity 官方插件**
 
 Perplexity Memo 会在你使用 Perplexity 时，自动把完整多轮对话保存到本机，尤其适合 Incognito（隐身）模式。它提供一个可搜索的资料库，并支持导出 Markdown / JSON / 单文件 HTML。
 
@@ -14,7 +14,7 @@ Perplexity Memo 会在你使用 Perplexity 时，自动把完整多轮对话保�
 
 ## 安装（Chrome）
 
-1. 解压安装包，得到 `perplexity-memo-v0.1.0` 文件夹。
+1. 解压安装包，得到 `perplexity-memo-v0.2.0` 文件夹。
 2. 打开里面的 `extension` 文件夹确认能看到 `manifest.json`。
 3. 在地址栏输入 `chrome://extensions` 并回车。
 4. 打开右上角的 **开发者模式 / Developer mode**。
@@ -36,7 +36,7 @@ Perplexity Memo 会在你使用 Perplexity 时，自动把完整多轮对话保�
 
 ## 第一次使用怎么验证
 
-1. 在 Perplexity 里进入 Incognito。
+1. 在扩展弹窗开启「保存 Incognito 会话」，再进入 Perplexity 的 Incognito 模式。
 2. 连续问两轮问题。
 3. 右下角应显示 `已保存 2 轮`。
 4. 点击浮动标签，可以展开当前对话。
@@ -44,6 +44,34 @@ Perplexity Memo 会在你使用 Perplexity 时，自动把完整多轮对话保�
 6. 点击「导出 MD」，检查两轮问答都在文件里。
 
 ![弹窗](docs/popup.png)
+
+## 0.2 验收清单（可照做）
+
+按下面顺序验证 0.2 的关键能力。区分两种“隐身”：
+
+- **Perplexity 网站 Incognito**：Perplexity 页面自身显示隐身状态。扩展不需要 Chrome 的无痕权限，只需在弹窗/资料库中开启“保存 Incognito 会话”。
+- **Chrome 浏览器无痕窗口**：Chrome 自己的无痕窗口。只有在 `chrome://extensions` 为本扩展开启“在无痕模式下运行”后，扩展脚本才会在该窗口加载；Perplexity 网站普通模式不受影响。
+
+1. **隐身选择**
+   - 打开 Perplexity 的网站 Incognito 会话，连续问两轮。
+   - 扩展弹窗中开启“保存 Incognito 会话”，确认右下角显示 `已保存 2 轮`。
+   - 关闭该开关，刷新页面后应显示“未保存”，且本地库不新增记录。
+   - 如需在 Chrome 自己的无痕窗口中使用扩展，单独开启扩展详情里的“在无痕模式下运行”；这不是 Perplexity 网站 Incognito 的前提。
+
+2. **搜索跳转**
+   - 在资料库搜索一个只出现在某一轮回答中的词。
+   - 应只列出对应轮次，点击后打开该会话并高亮该轮。
+   - 刷新页面后，同一轮仍保持高亮，且地址栏中的 `thread` / `turn` 参数不会触发重复导出。
+
+3. **研究简报**
+   - 在两个不同会话中各选一个轮次，填写待查项。
+   - 点击“导出研究简报”，文件应只包含选中的轮次和待查项。
+   - 关闭“导出时包含来源”后，简报不应输出 Sources 或明确引用区；开启时应输出。
+
+4. **JSON 恢复**
+   - 在专门用于验收的浏览器配置中导出 JSON 备份，清空测试数据，再导入该备份。
+   - 应恢复全部会话与轮次，隐私状态保持不变。
+   - 导入非 JSON、不支持版本、损坏 turns 或无 threads 的文件时应失败，且不写入数据。
 
 ## 浏览器无痕窗口（可选）
 
@@ -106,13 +134,13 @@ Perplexity Memo 会在你使用 Perplexity 时，自动把完整多轮对话保�
 macOS / Linux：
 
 ```bash
-shasum -a 256 perplexity-memo-v0.1.0.zip
+shasum -a 256 perplexity-memo-v0.2.0.zip
 ```
 
 Windows PowerShell：
 
 ```powershell
-Get-FileHash .\perplexity-memo-v0.1.0.zip -Algorithm SHA256
+Get-FileHash .\perplexity-memo-v0.2.0.zip -Algorithm SHA256
 ```
 
 把输出与 `.sha256` 文件里的值对比，一致再安装。

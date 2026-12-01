@@ -11,11 +11,12 @@ const MAX_PAGES = 5;
 const PAGE_SIZE = 100;
 
 export class ApiError extends Error {
-  constructor(status, code, message) {
+  constructor(status, code, message, retryAfterMs = 0) {
     super(message || code);
     this.name = 'ApiError';
     this.status = status;
     this.code = code;
+    this.retryAfterMs = retryAfterMs;
   }
 }
 
@@ -28,6 +29,15 @@ export function classifyApiError(error) {
   if (error.status === 404 || error.status === 410) return 'expired';
   if (error.status === 429) return 'rate-limited';
   return 'http';
+}
+
+function parseRetryAfter(value) {
+  if (!value) return 0;
+  const seconds = Number(value);
+  if (Number.isFinite(seconds)) return Math.max(0, seconds * 1000);
+  const date = Date.parse(value);
+  if (!Number.isNaN(date)) return Math.max(0, date - Date.now());
+  return 0;
 }
 
 export async function fetchThread(threadId, { fetchImpl = globalThis.fetch, timeoutMs = 10000 } = {}) {
@@ -53,18 +63,42 @@ export async function fetchThread(threadId, { fetchImpl = globalThis.fetch, time
           headers: { Accept: 'application/json' }
         });
       } catch (error) {
-        if (error?.name === 'AbortError') throw new ApiError(0, 'timeout', 'Request timed out');
+        if (error?.name === 'AbortError') {
+          if (entries.length > 0) {
+            return { json: { ...(payload || {}), entries }, entries, truncated: true, failed: true, status: 0, code: 'timeout', retryAfterMs: 0 };
+          }
+          throw new ApiError(0, 'timeout', 'Request timed out');
+        }
+        if (entries.length > 0) {
+          return { json: { ...(payload || {}), entries }, entries, truncated: true, failed: true, status: 0, code: 'network', retryAfterMs: 0 };
+        }
         throw new ApiError(0, 'network', error?.message || 'Network error');
       }
 
       if (!response.ok) {
-        throw new ApiError(response.status, 'http', `HTTP ${response.status}`);
+        const retryAfterMs = parseRetryAfter(response.headers?.get?.('Retry-After'));
+        if (entries.length > 0) {
+          return {
+            json: { ...(payload || {}), entries },
+            entries,
+            truncated: true,
+            failed: true,
+            status: response.status,
+            code: response.status === 429 ? 'rate-limited' : 'http',
+            retryAfterMs
+          };
+        }
+        const code = response.status === 429 ? 'rate-limited' : 'http';
+        throw new ApiError(response.status, code, `HTTP ${response.status}`, retryAfterMs);
       }
 
       let data;
       try {
         data = await response.json();
       } catch {
+        if (entries.length > 0) {
+          return { json: { ...(payload || {}), entries }, entries, truncated: true, failed: true, status: response.status, code: 'invalid-json', retryAfterMs: 0 };
+        }
         throw new ApiError(response.status, 'invalid-json', 'Invalid JSON response');
       }
 

@@ -211,7 +211,7 @@ li { margin: 5px 0; }
     <div class="badges">
       <span class="badge">非官方插件</span>
       <span class="badge green">本地优先 · 无遥测</span>
-      <span class="badge">v0.1.0</span>
+      <span class="badge">v0.2.0</span>
     </div>
     <h1>Perplexity Memo<br>安装指南</h1>
     <p>自动保存 Perplexity 的完整多轮对话，尤其适合 Incognito 模式。每一轮问答都会增量保存到本机，随时可以搜索、阅读和导出。</p>
@@ -249,7 +249,7 @@ li { margin: 5px 0; }
       <div class="step-num">1</div>
       <div>
         <h3>解压安装包</h3>
-        <p>得到 <code>perplexity-memo-v0.1.0</code> 文件夹。打开里面的 <code>extension</code> 文件夹，确认能看到 <code>manifest.json</code>。</p>
+        <p>得到 <code>perplexity-memo-v0.2.0</code> 文件夹。打开里面的 <code>extension</code> 文件夹，确认能看到 <code>manifest.json</code>。</p>
       </div>
     </div>
     <div class="step">
@@ -284,7 +284,7 @@ li { margin: 5px 0; }
       <div class="step-num">6</div>
       <div>
         <h3>开始使用</h3>
-        <p>打开 <code>https://www.perplexity.ai/</code>，进入 Incognito 或普通会话聊天。右下角出现 <code>已保存 N 轮</code> 就说明生效了。</p>
+        <p>打开 <code>https://www.perplexity.ai/</code> 开始聊天。要自动归档 Incognito 会话，请先在扩展弹窗开启对应的保存选项。右下角会显示 <code>已保存 N 轮</code>。</p>
       </div>
     </div>
   </div>
@@ -315,7 +315,7 @@ li { margin: 5px 0; }
   <h2 id="verify">第一次验证</h2>
   <div class="card">
     <ol>
-      <li>在 Perplexity 里进入 <strong>Incognito</strong>。</li>
+      <li>在扩展弹窗开启「保存 Incognito 会话」，再进入 Perplexity 的 <strong>Incognito</strong> 模式。</li>
       <li>连续问两轮问题。</li>
       <li>右下角应显示 <code>已保存 2 轮</code>。</li>
       <li>点击浮动标签，展开当前对话。</li>
@@ -409,9 +409,9 @@ li { margin: 5px 0; }
   <div class="card">
     <p>发布者会同时提供一个 <code>.sha256</code> 文件。把下面的输出与文件里的值对比，一致再安装。</p>
     <p class="small muted">macOS / Linux</p>
-    <pre><code>shasum -a 256 perplexity-memo-v0.1.0.zip</code></pre>
+    <pre><code>shasum -a 256 perplexity-memo-v0.2.0.zip</code></pre>
     <p class="small muted" style="margin-top:14px">Windows PowerShell</p>
-    <pre><code>Get-FileHash .\perplexity-memo-v0.1.0.zip -Algorithm SHA256</code></pre>
+    <pre><code>Get-FileHash .\perplexity-memo-v0.2.0.zip -Algorithm SHA256</code></pre>
   </div>
 
   <div class="callout amber">
@@ -429,7 +429,7 @@ li { margin: 5px 0; }
   </div>
 
   <footer class="footer">
-    <span>Perplexity Memo v0.1.0 · 安装指南</span>
+    <span>Perplexity Memo v0.2.0 · 安装指南</span>
     <span>本地优先 · 无遥测 · 非官方插件</span>
   </footer>
 

@@ -271,7 +271,12 @@ export class Overlay {
   async copyMarkdown() {
     if (!this.thread) return;
     try {
-      await navigator.clipboard.writeText(threadToMarkdown(this.thread, { frontmatter: false }));
+      const options = {
+        frontmatter: false,
+        includeSources: this.settings?.export?.includeSources !== false,
+        includeSnippets: Boolean(this.settings?.export?.includeSnippets)
+      };
+      await navigator.clipboard.writeText(threadToMarkdown(this.thread, options));
       this.toast('已复制 Markdown');
     } catch {
       this.toast('复制失败，请打开资料库');

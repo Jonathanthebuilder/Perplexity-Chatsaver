@@ -1,5 +1,5 @@
 import { STORAGE } from '../core/constants.js';
-import { getSettings, saveSettings } from '../core/settings.js';
+import { getSettings } from '../core/settings.js';
 import { getIndex } from '../core/storage.js';
 
 const els = {
@@ -47,9 +47,20 @@ function applySettings() {
   els.retention.value = String(settings.retentionDays || 0);
 }
 
+function sendMessage(message) {
+  return new Promise((resolve) => {
+    chrome.runtime.sendMessage(message, (response) => {
+      if (chrome.runtime.lastError) resolve({ ok: false, error: chrome.runtime.lastError.message });
+      else resolve(response || { ok: false });
+    });
+  });
+}
+
 async function updateSettings(patch) {
   try {
-    settings = await saveSettings(patch);
+    const response = await sendMessage({ type: 'setSettings', patch });
+    if (!response?.ok) throw new Error(response?.error || '保存失败');
+    settings = response;
     applySettings();
   } catch (error) {
     console.error('[Perplexity Memo] settings update failed', error);

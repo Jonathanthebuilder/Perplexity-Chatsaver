@@ -167,8 +167,10 @@ async function main() {
   let context;
 
   try {
+    const headed = process.env.PPM_HEADED === '1' || process.env.HEADED === '1';
     context = await chromium.launchPersistentContext(userDataDir, {
-      headless: false,
+      headless: !headed,
+      executablePath: chromium.executablePath(),
       acceptDownloads: true,
       downloadsPath: path.join(userDataDir, 'downloads'),
       args: [
@@ -188,6 +190,17 @@ async function main() {
     const extensionId = new URL(worker.url()).host;
     assert.ok(extensionId, 'extension id');
     console.log('✓ extension loaded', extensionId);
+
+    const settingsPage = await context.newPage();
+    await settingsPage.goto(`chrome-extension://${extensionId}/popup.html`);
+    await settingsPage.evaluate(async () => {
+      const key = 'ppm:settings:v1';
+      const stored = (await chrome.storage.local.get(key))[key] || {};
+      await chrome.storage.local.set({
+        [key]: { ...stored, version: 2, capture: { normal: true, incognito: true }, autoSave: true }
+      });
+    });
+    await settingsPage.close();
 
     const page = await context.newPage();
     await page.goto('https://www.perplexity.ai/session/e2e-api');
@@ -219,6 +232,13 @@ async function main() {
     assert.equal(await library.locator('.turn').count(), 3);
     await library.screenshot({ path: path.join(root, 'test/artifacts/library-detail.png') });
     console.log('✓ library detail renders 3 turns');
+
+    const turnAnchor = record.turns[1].anchor || record.turns[1].id;
+    await library.goto(`chrome-extension://${extensionId}/library.html?thread=e2e-api&turn=${encodeURIComponent(turnAnchor)}`);
+    await library.waitForSelector('#turn-2.active-turn', { timeout: 10000 });
+    await library.reload();
+    await library.waitForSelector('#turn-2.active-turn', { timeout: 10000 });
+    console.log('✓ refresh keeps the selected turn highlighted');
 
     const md = await clickAndWaitForDownload(
       library,

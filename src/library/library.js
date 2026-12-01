@@ -6,6 +6,7 @@ import { threadToMarkdown, threadsToMarkdown } from '../core/export/markdown.js'
 import { renderMarkdown } from '../core/markdown.js';
 import { getSettings, saveSettings } from '../core/settings.js';
 import { getAllThreads, getIndex, getThread } from '../core/storage.js';
+import { validateBackup, importBackup } from '../core/backup.js';
 
 const els = {
   count: document.getElementById('count'),
@@ -18,6 +19,9 @@ const els = {
   bulkExport: document.getElementById('bulkExport'),
   bulkDelete: document.getElementById('bulkDelete'),
   exportAllMd: document.getElementById('exportAllMd'),
+  exportResearch: document.getElementById('exportResearch'),
+  exportBackup: document.getElementById('exportBackup'),
+  importBackup: document.getElementById('importBackup'),
   exportAllJson: document.getElementById('exportAllJson'),
   settingsButton: document.getElementById('settingsButton'),
   placeholder: document.getElementById('placeholder'),
@@ -46,10 +50,34 @@ const state = {
   selection: new Set(),
   settings: null,
   fullText: null,
-  fullTextLoading: false
+  fullTextLoading: false,
+  fullThreads: [],
+  turnResults: [],
+  selectedTurn: null,
+  researchSelection: new Set(),
+  researchNotes: {},
+  researchDraft: ''
 };
 
 let toastTimer = null;
+
+function loadResearchState() {
+  try {
+    const raw = sessionStorage.getItem('ppm:research');
+    if (!raw) return;
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed.selection)) state.researchSelection = new Set(parsed.selection);
+    if (parsed.notes && typeof parsed.notes === 'object') state.researchNotes = parsed.notes;
+  } catch {}
+}
+function persistResearchState() {
+  try {
+    sessionStorage.setItem('ppm:research', JSON.stringify({
+      selection: [...state.researchSelection],
+      notes: state.researchNotes
+    }));
+  } catch {}
+}
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -89,11 +117,13 @@ async function ensureFullText() {
   state.fullTextLoading = true;
   try {
     const all = await getAllThreads();
+    state.fullThreads = all;
     const map = new Map();
     for (const thread of all) {
       const parts = [thread.title || ''];
       for (const turn of thread.turns || []) {
         parts.push(turn.query || '', turn.answerMarkdown || '');
+        for (const source of turn.sources || []) parts.push(source.title || '', source.url || '', source.snippet || '', source.domain || '');
       }
       map.set(thread.id, parts.join('\n').toLowerCase());
     }
@@ -104,8 +134,8 @@ async function ensureFullText() {
 }
 
 function matches(thread) {
-  if (state.filter === 'incognito' && !thread.isIncognito) return false;
-  if (state.filter === 'normal' && thread.isIncognito) return false;
+  if (state.filter === 'incognito' && !(thread.isIncognito || thread.chromeIncognito)) return false;
+  if (state.filter === 'normal' && (thread.isIncognito || thread.chromeIncognito)) return false;
   if (!state.query) return true;
 
   const query = state.query.toLowerCase();
@@ -114,7 +144,87 @@ function matches(thread) {
   return Boolean(state.fullText?.get(thread.id)?.includes(query));
 }
 
+
+function snippetFor(text, query) {
+  const value = String(text || '');
+  const lower = value.toLowerCase();
+  const index = lower.indexOf(query);
+  if (index < 0) return value.slice(0, 120);
+  const start = Math.max(0, index - 60);
+  const end = Math.min(value.length, index + query.length + 60);
+  return `${start > 0 ? '…' : ''}${value.slice(start, end)}${end < value.length ? '…' : ''}`;
+}
+
+function threadMatchesFilter(thread) {
+  if (state.filter === 'incognito' && !(thread.isIncognito || thread.chromeIncognito)) return false;
+  if (state.filter === 'normal' && (thread.isIncognito || thread.chromeIncognito)) return false;
+  return true;
+}
+
+function computeTurnResults(query) {
+  const needle = query.toLowerCase();
+  const results = [];
+  for (const thread of state.fullThreads || []) {
+    if (!threadMatchesFilter(thread)) continue;
+    for (let index = 0; index < (thread.turns || []).length; index += 1) {
+      const turn = thread.turns[index];
+      const sourceHaystack = (turn.sources || []).flatMap((source) => [source.title || '', source.url || '', source.snippet || '', source.domain || '']);
+      const haystack = [
+        thread.title || '',
+        turn.query || '',
+        turn.answerMarkdown || '',
+        ...sourceHaystack
+      ].join('\n');
+      if (!haystack.toLowerCase().includes(needle)) continue;
+      let snippetSource = turn.answerMarkdown || turn.query || '';
+      for (const source of turn.sources || []) {
+        const fields = [source.title || '', source.url || '', source.snippet || '', source.domain || ''];
+        if (fields.some((field) => String(field).toLowerCase().includes(needle))) {
+          snippetSource = fields.find((field) => String(field).toLowerCase().includes(needle)) || snippetSource;
+          break;
+        }
+      }
+      results.push({
+        threadId: thread.id,
+        threadTitle: thread.title || 'Untitled conversation',
+        turnNumber: index + 1,
+        turnAnchor: turn.anchor || turn.id,
+        turn,
+        snippet: snippetFor(snippetSource, needle)
+      });
+    }
+  }
+  return results;
+}
+
+function renderTurnResults() {
+  const results = computeTurnResults(state.query);
+  state.turnResults = results;
+  els.list.textContent = '';
+  els.empty.textContent = results.length ? '没有匹配的轮次。' : '没有匹配的会话。';
+  els.empty.classList.toggle('hidden', results.length > 0);
+
+  for (const result of results) {
+    const item = el('div', 'item turn-result');
+    const main = el('div', 'item-main');
+    main.append(el('div', 'item-title', `${result.threadTitle} · Turn ${result.turnNumber}`));
+    const meta = el('div', 'item-meta');
+    meta.append(el('span', '', (result.turn.query || '').slice(0, 80)));
+    main.append(meta);
+    const snippet = el('div', 'item-snippet', result.snippet);
+    main.append(snippet);
+    item.append(main);
+    item.addEventListener('click', () => selectThread(result.threadId, result.turnAnchor));
+    els.list.append(item);
+  }
+}
+
 function renderList() {
+  if (state.query) {
+    ensureFullText().then(() => renderTurnResults()).catch(() => {});
+    renderTurnResults();
+    return;
+  }
   const visible = state.threads.filter(matches);
   els.count.textContent = String(state.threads.length);
   els.list.textContent = '';
@@ -164,9 +274,25 @@ function updateBulk() {
   els.bulkCount.textContent = `已选 ${count} 项`;
 }
 
-async function selectThread(id) {
+function findTurnNumber(thread, ref) {
+  if (ref == null || !thread?.turns?.length) return null;
+  const anchor = String(ref).trim();
+  // Prefer stable IDs/anchors over legacy numeric positions.
+  const idIndex = (thread.turns || []).findIndex((turn) =>
+    String(turn.anchor || turn.id) === anchor || String(turn.id) === anchor
+  );
+  if (idIndex >= 0) return idIndex + 1;
+  const numeric = Number(ref);
+  if (Number.isFinite(numeric) && anchor !== '' && thread.turns?.[numeric - 1]) {
+    return numeric;
+  }
+  return null;
+}
+
+async function selectThread(id, turnRef = null) {
   hideSettings();
   state.selectedId = id;
+  state.selectedTurn = turnRef;
   renderList();
   els.detail.classList.remove('hidden');
   els.placeholder.classList.add('hidden');
@@ -185,6 +311,16 @@ async function selectThread(id) {
       return;
     }
     renderDetail(thread);
+    const params = new URLSearchParams(window.location.search);
+    params.set('thread', id);
+    params.delete('export');
+    params.delete('exportAll');
+    const selectedNumber = findTurnNumber(thread, state.selectedTurn);
+    const selectedTurn = selectedNumber ? thread.turns[selectedNumber - 1] : null;
+    const turnParam = selectedTurn ? (selectedTurn.anchor || selectedTurn.id) : state.selectedTurn;
+    if (turnParam) params.set('turn', String(turnParam));
+    else params.delete('turn');
+    window.history.replaceState({}, '', `${window.location.pathname}?${params.toString()}`);
     document.querySelector('.main').scrollTop = 0;
   } catch (error) {
     els.detail.textContent = '';
@@ -249,18 +385,43 @@ function renderDetail(thread) {
 
   els.detail.append(head);
 
+  const selectedNumber = findTurnNumber(thread, state.selectedTurn);
   const turns = el('div', 'turns');
   for (let index = 0; index < (thread.turns || []).length; index += 1) {
-    turns.append(renderTurn(thread.turns[index], index));
+    turns.append(renderTurn(thread.turns[index], index, selectedNumber));
   }
   els.detail.append(turns);
+  if (selectedNumber) {
+    const target = els.detail.querySelector(`#turn-${selectedNumber}`);
+    if (target) {
+      target.scrollIntoView({ block: 'start' });
+      target.classList.add('highlight');
+    }
+  }
 }
 
-function renderTurn(turn, index) {
+function renderTurn(turn, index, selectedNumber = null) {
+  const turnNumber = index + 1;
+  const turnAnchor = turn.anchor || turn.id || String(turnNumber);
+  const selectionKey = `${state.selectedId}::${turnAnchor}`;
   const section = el('section', 'turn');
+  section.id = `turn-${turnNumber}`;
+  section.dataset.turn = String(turnNumber);
+  section.dataset.turnAnchor = String(turnAnchor);
+  if (selectedNumber === turnNumber) section.classList.add('active-turn');
 
   const head = el('div', 'turn-head');
-  head.append(el('strong', '', `Turn ${index + 1}`));
+  const checkbox = el('input');
+  checkbox.type = 'checkbox';
+  checkbox.className = 'turn-select';
+  checkbox.checked = state.researchSelection.has(selectionKey);
+  checkbox.addEventListener('change', () => {
+    if (checkbox.checked) state.researchSelection.add(selectionKey);
+    else state.researchSelection.delete(selectionKey);
+    persistResearchState();
+  });
+  head.append(checkbox);
+  head.append(el('strong', '', `Turn ${turnNumber}`));
   head.append(el('time', '', turn.createdAt ? formatDate(turn.createdAt) : ''));
   section.append(head);
 
@@ -294,11 +455,47 @@ function renderTurn(turn, index) {
       link.rel = 'noopener noreferrer';
       item.append(link);
       if (source.domain) item.append(el('span', 'domain', source.domain));
+      if (source.snippet) item.append(el('div', 'snippet', source.snippet));
       list.append(item);
     }
     sourceBox.append(list);
     section.append(sourceBox);
   }
+
+  if (turn.citations?.length) {
+    const citationBox = el('section', 'citations');
+    citationBox.append(el('h3', '', 'Citations'));
+    const list = el('ol');
+    for (const citation of turn.citations) {
+      const item = el('li');
+      if (safeHref(citation?.url)) {
+        const link = el('a', '', citation.title || citation.url);
+        link.href = citation.url;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        item.append(link);
+      } else {
+        item.append(el('span', '', citation?.title || citation?.url || ''));
+      }
+      if (citation?.snippet) item.append(el('div', 'snippet', citation.snippet));
+      list.append(item);
+    }
+    citationBox.append(el('p', 'muted', '来源按整轮记录；引用链接仅在有明确 URL 时可用。'));
+    citationBox.append(list);
+    section.append(citationBox);
+  }
+
+  const noteBox = el('div', 'research-note-box');
+  noteBox.append(el('label', '', '待查项'));
+  const note = el('textarea', 'research-note');
+  note.placeholder = '填写待查项…';
+  note.value = state.researchNotes[selectionKey] || '';
+  note.addEventListener('input', () => {
+    state.researchNotes[selectionKey] = note.value;
+    persistResearchState();
+  });
+  noteBox.append(note);
+  section.append(noteBox);
 
   return section;
 }
@@ -339,8 +536,10 @@ function exportThread(thread, format) {
   }
   if (format === 'json') {
     const includeRaw = Boolean(state.settings?.export?.includeRaw);
+    const includeSources = state.settings?.export?.includeSources !== false;
+    const includeSnippets = Boolean(state.settings?.export?.includeSnippets);
     downloadText(
-      JSON.stringify(threadToJson(thread, { includeRaw }), null, 2),
+      JSON.stringify(threadToJson(thread, { includeRaw, includeSources, includeSnippets }), null, 2),
       buildFilename(thread, 'json'),
       'application/json'
     );
@@ -348,8 +547,10 @@ function exportThread(thread, format) {
     return;
   }
   if (format === 'html') {
+    const includeSources = state.settings?.export?.includeSources !== false;
+    const includeSnippets = Boolean(state.settings?.export?.includeSnippets);
     downloadText(
-      threadToHtml(thread, { renderMarkdown }),
+      threadToHtml(thread, { renderMarkdown, includeSources, includeSnippets }),
       buildFilename(thread, 'html'),
       'text/html'
     );
@@ -366,7 +567,11 @@ async function exportAll(format) {
   const options = exportOptions();
   if (format === 'json') {
     downloadText(
-      JSON.stringify(threadsToJson(all, { includeRaw: Boolean(state.settings?.export?.includeRaw) }), null, 2),
+      JSON.stringify(threadsToJson(all, {
+        includeRaw: Boolean(state.settings?.export?.includeRaw),
+        includeSources: state.settings?.export?.includeSources !== false,
+        includeSnippets: Boolean(state.settings?.export?.includeSnippets)
+      }), null, 2),
       buildCombinedFilename('json'),
       'application/json'
     );
@@ -394,6 +599,98 @@ async function exportSelected() {
   toast(`已导出 ${selected.length} 个会话`);
 }
 
+async function exportResearchBrief() {
+  if (!state.researchSelection.size) {
+    toast('请先选择要研究的轮次');
+    return;
+  }
+  const all = await getAllThreads();
+  const byId = new Map(all.map((thread) => [thread.id, thread]));
+  const options = exportOptions();
+  const lines = [
+    '# 研究简报',
+    '',
+    `导出时间：${new Date().toISOString()}`,
+    '',
+    `共选中 ${state.researchSelection.size} 个轮次。`,
+    ''
+  ];
+
+  for (const key of state.researchSelection) {
+    const splitIndex = String(key).indexOf('::');
+    const threadId = splitIndex >= 0 ? key.slice(0, splitIndex) : key;
+    const turnAnchor = splitIndex >= 0 ? key.slice(splitIndex + 2) : '';
+    const thread = byId.get(threadId);
+    const turn = (thread?.turns || []).find((item) => String(item.anchor || item.id) === turnAnchor) || null;
+    if (!thread || !turn) continue;
+    const turnNumber = (thread.turns || []).indexOf(turn) + 1;
+
+    lines.push(`## ${thread.title || 'Untitled conversation'} · Turn ${turnNumber}`, '');
+    lines.push(`**原问题：** ${turn.query || '（未捕获问题）'}`, '');
+    lines.push(turn.answerMarkdown || '_No answer captured._', '');
+    if (options.includeSources && turn.sources?.length) {
+      lines.push('', '### 来源', '');
+      for (const source of turn.sources) {
+        if (!safeHref(source.url)) continue;
+        const suffix = source.domain ? ` — ${source.domain}` : '';
+        lines.push(`- [${source.title || source.url}](${source.url})${suffix}`);
+        if (options.includeSnippets && source.snippet) lines.push(`  > ${String(source.snippet).replace(/\n+/g, ' ')}`);
+      }
+      lines.push('', '_来源按整轮记录；引用链接仅在有明确 URL 时可用。_');
+    }
+    if (options.includeSources && turn.citations?.length) {
+      lines.push('', '### 明确引用', '');
+      for (const citation of turn.citations) {
+        if (safeHref(citation?.url)) lines.push(`- [${citation.title || citation.url}](${citation.url})`);
+        else lines.push(`- ${citation?.title || citation?.url || ''}`);
+      }
+    }
+    const jumpUrl = `chrome-extension://${chrome.runtime.id}/library.html?thread=${encodeURIComponent(thread.id)}&turn=${encodeURIComponent(turnAnchor)}`;
+    lines.push('', `**回跳标识：** thread=${thread.id}, turn=${turnAnchor} · [在资料库中打开](${jumpUrl})`, '');
+    const note = state.researchNotes[key];
+    lines.push('**待查项：**', note ? note : '- [ ] ', '');
+  }
+
+  downloadText(
+    `${lines.join('\n').trim()}\n`,
+    buildCombinedFilename('md').replace('--all--', '--research--'),
+    'text/markdown'
+  );
+  toast(`已导出 ${state.researchSelection.size} 个轮次的研究简报`);
+}
+
+async function exportBackup() {
+  const all = await getAllThreads();
+  if (!all.length) {
+    toast('还没有可备份的会话');
+    return;
+  }
+  const payload = threadsToJson(all, { includeRaw: true, includeSources: true, includeSnippets: true });
+  downloadText(
+    JSON.stringify(payload, null, 2),
+    `perplexity-memo--backup--${new Date().toISOString().slice(0, 10)}.json`,
+    'application/json'
+  );
+  toast(`已导出 ${all.length} 个会话的备份`);
+}
+
+async function importBackupFile(file) {
+  if (!file) return;
+  try {
+    const text = await file.text();
+    const data = JSON.parse(text);
+    const result = await sendMessage({ type: 'importBackup', data });
+    if (!result?.ok) {
+      toast(`导入失败：${result?.error || '无效备份'}`);
+      return;
+    }
+    await reload();
+    toast(`已导入 ${result.importedCount || 0} 个会话，跳过 ${result.skippedCount || 0} 个`);
+  } catch (error) {
+    toast(`导入失败：${error?.message || '无效 JSON'}`);
+  }
+}
+
 function downloadText(text, filename, mime) {
   const blob = new Blob([text], { type: `${mime};charset=utf-8` });
   const url = URL.createObjectURL(blob);
@@ -416,7 +713,7 @@ function sendMessage(message) {
 
 async function deleteThreads(ids) {
   if (!ids.length) return;
-  if (!window.confirm(`确定删除 ${ids.length} 个本地会话？此操作不可恢复。`)) return;
+  if (!window.confirm(`确定永久删除 ${ids.length} 个本地会话？删除后自动捕获不会恢复它们，需手动重新保存。`)) return;
   for (const id of ids) {
     const response = await sendMessage({ type: 'deleteThread', id });
     if (!response?.ok) {
@@ -425,6 +722,10 @@ async function deleteThreads(ids) {
       return;
     }
     state.selection.delete(id);
+    for (const key of [...state.researchSelection]) {
+      if (key.startsWith(`${id}::`)) state.researchSelection.delete(key);
+    }
+    persistResearchState();
   }
   if (ids.includes(state.selectedId)) {
     state.selectedId = '';
@@ -435,8 +736,8 @@ async function deleteThreads(ids) {
 }
 
 async function clearAllData(incognitoOnly) {
-  const label = incognitoOnly ? '所有 Incognito 本地记录' : '全部本地记录';
-  if (!window.confirm(`确定清空${label}？此操作不可恢复。`)) return;
+  const label = incognitoOnly ? '所有隐身/无痕本地记录' : '全部本地记录';
+  if (!window.confirm(`确定清空${label}？此操作不可恢复，已删除记录不会被自动捕获复活。`)) return;
   const response = await sendMessage({ type: 'clearAll', incognitoOnly });
   if (!response?.ok) {
     toast('清空失败');
@@ -482,7 +783,9 @@ function applySettingsToUI() {
 
 async function updateSettings(patch) {
   try {
-    state.settings = await saveSettings(patch);
+    const response = await sendMessage({ type: 'setSettings', patch });
+    if (!response?.ok) throw new Error(response?.error || '保存失败');
+    state.settings = response;
     applySettingsToUI();
     toast('设置已保存');
   } catch (error) {
@@ -518,12 +821,13 @@ async function reload() {
 async function handleQueryParams() {
   const params = new URLSearchParams(window.location.search);
   const threadId = params.get('thread');
+  const turnNumber = params.get('turn');
   const exportFormat = params.get('export');
   const exportAllFormat = params.get('exportAll');
   if (!threadId && !exportAllFormat) return;
 
   if (threadId) {
-    await selectThread(threadId);
+    await selectThread(threadId, turnNumber || null);
     if (exportFormat) {
       const thread = await getThread(threadId);
       if (thread) exportThread(thread, exportFormat);
@@ -534,12 +838,18 @@ async function handleQueryParams() {
     await exportAll(exportAllFormat);
   }
 
-  window.history.replaceState({}, '', window.location.pathname);
+  const cleanParams = new URLSearchParams(window.location.search);
+  cleanParams.delete('export');
+  cleanParams.delete('exportAll');
+  const cleanQuery = cleanParams.toString();
+  window.history.replaceState({}, '', cleanQuery ? `${window.location.pathname}?${cleanQuery}` : window.location.pathname);
 }
 
 async function init() {
-  state.settings = await getSettings();
+  const settingsResponse = await sendMessage({ type: 'getSettings' });
+  state.settings = settingsResponse?.ok ? settingsResponse : await getSettings();
   applySettingsToUI();
+  loadResearchState();
   await reload();
   await handleQueryParams();
 
@@ -570,6 +880,12 @@ async function init() {
   els.exportAllJson.addEventListener('click', () => exportAll('json'));
   els.bulkExport.addEventListener('click', exportSelected);
   els.bulkDelete.addEventListener('click', () => deleteThreads([...state.selection]));
+  els.exportResearch.addEventListener('click', exportResearchBrief);
+  els.exportBackup.addEventListener('click', exportBackup);
+  els.importBackup.addEventListener('change', (event) => {
+    const file = event.target.files?.[0];
+    importBackupFile(file).finally(() => { event.target.value = ''; });
+  });
   els.settingsButton.addEventListener('click', openSettings);
   els.closeSettings.addEventListener('click', () => {
     hideSettings();

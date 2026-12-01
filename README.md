@@ -12,9 +12,8 @@ Inspired by Chat Memo: a floating status pill, an extension popup, and a searcha
 
 ## Download
 
-- **[Latest release](https://github.com/Jonathanthebuilder/Perplexity-Chatsaver/releases/latest)**
-- **[Direct ZIP — v0.1.0](https://github.com/Jonathanthebuilder/Perplexity-Chatsaver/releases/download/v0.1.0/perplexity-memo-v0.1.0.zip)** (~0.38 MB)
-- [SHA256 checksum](https://github.com/Jonathanthebuilder/Perplexity-Chatsaver/releases/download/v0.1.0/perplexity-memo-v0.1.0.zip.sha256)
+- For the v0.2.0 acceptance build, unzip the supplied `perplexity-memo-v0.2.0.zip` or build it locally with `npm run package`.
+- For published builds, see the [latest GitHub release](https://github.com/Jonathanthebuilder/Perplexity-Chatsaver/releases/latest).
 
 The ZIP contains the unpacked extension, a Chinese step-by-step guide (`INSTALL.html`), a README, and screenshots. After unzipping, load the `extension/` folder — see the quick install below.
 
@@ -46,7 +45,7 @@ The ZIP contains the unpacked extension, a Chinese step-by-step guide (`INSTALL.
 
 ### From the release (recommended)
 
-1. Download `perplexity-memo-v0.1.0.zip` from the [latest release](https://github.com/Jonathanthebuilder/Perplexity-Chatsaver/releases/latest) and unzip it.
+1. Unzip your installation package.
 2. Open `chrome://extensions` (or `edge://extensions`).
 3. Turn on **Developer mode**.
 4. Click **Load unpacked**.
@@ -90,7 +89,7 @@ Perplexity's own Incognito mode does **not** require this setting.
 - No third-party services, no uploads, no remote code, no telemetry.
 - The content script only accesses same-origin endpoints on `www.perplexity.ai`. The extension does not request `<all_urls>`, `webRequest`, or `tabs`.
 - Local records are kept forever by default. You can switch to 30 / 90 days, or clear all / only Incognito records from settings.
-- **Note**: Incognito is designed to leave no trace. This extension deliberately persists Incognito transcripts locally. Make sure that matches your expectations.
+- Incognito auto-save is off by default. Enable it in the popup if you want these conversations stored locally.
 
 ## How it works
 
