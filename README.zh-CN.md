@@ -10,10 +10,10 @@
 
 ## 下载
 
-- [下载 Perplexity Memo v0.2.0](https://github.com/Jonathanthebuilder/Perplexity-Chatsaver/releases/download/v0.2.0/perplexity-memo-v0.2.0.zip)
-- [SHA-256 校验文件](https://github.com/Jonathanthebuilder/Perplexity-Chatsaver/releases/download/v0.2.0/perplexity-memo-v0.2.0.zip.sha256) · [发布说明](https://github.com/Jonathanthebuilder/Perplexity-Chatsaver/releases/tag/v0.2.0)
+- [下载 Chrome 安装包](https://github.com/Jonathanthebuilder/Perplexity-Chatsaver/releases/download/v0.2.0/perplexity-memo-v0.2.0-unpacked.zip) · [SHA-256 校验文件](https://github.com/Jonathanthebuilder/Perplexity-Chatsaver/releases/download/v0.2.0/perplexity-memo-v0.2.0-unpacked.zip.sha256)
+- [下载带图文指南的完整包](https://github.com/Jonathanthebuilder/Perplexity-Chatsaver/releases/download/v0.2.0/perplexity-memo-v0.2.0.zip) · [发布说明](https://github.com/Jonathanthebuilder/Perplexity-Chatsaver/releases/tag/v0.2.0)
 
-下载解压后，打开包内的 `INSTALL.html` 按步骤安装，或直接看下面的快速安装。
+Chrome 安装包解压后即可在文件夹内看到 `manifest.json`。完整包内附有 `INSTALL.html` 图文指南。
 
 ![资料库](docs/library.png)
 
@@ -45,9 +45,9 @@
 
 ## 安装
 
-1. 解压下载的安装包。
+1. 把 Chrome 安装包解压到单独的文件夹。
 2. 打开 `chrome://extensions`，开启**开发者模式**。
-3. 点击**加载已解压的扩展程序**，选择安装包中的 `extension/` 文件夹。
+3. 点击**加载已解压的扩展程序**，选择直接包含 `manifest.json` 的文件夹。如果下载的是完整包，选择里面的 `extension/` 文件夹。
 
 从源码安装时，运行以下命令，再加载生成的 `dist/` 文件夹。
 
@@ -68,10 +68,10 @@ npm run package
 
 会在 `release/` 生成：
 
-- `perplexity-memo-v0.2.0.zip` — 可直接分享的安装包
-- `perplexity-memo-v0.2.0.zip.sha256` — 校验文件
+- `perplexity-memo-v0.2.0-unpacked.zip`，Chrome 安装包，根目录包含 `manifest.json`。
+- `perplexity-memo-v0.2.0.zip`，带图文指南的完整包。
 
-压缩包内包含 `extension/`、`INSTALL.html`、`INSTALL.md`、中英文 README、截图和 `VERSION.txt`。
+两个包都附有各自的 `.sha256` 校验文件。完整包内包含 `extension/`、`INSTALL.html`、`INSTALL.md`、中英文 README、截图和 `VERSION.txt`。
 
 ## 使用
 

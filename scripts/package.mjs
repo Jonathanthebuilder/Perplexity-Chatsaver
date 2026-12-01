@@ -42,25 +42,30 @@ await writeFile(
   ].join('\n')
 );
 
-const zipName = `${name}.zip`;
-const zipPath = path.join(release, zipName);
+async function packageZip(zipName, directory, keepParent = false) {
+  const zipPath = path.join(release, zipName);
+  const cwd = keepParent ? path.dirname(directory) : directory;
+  const entry = keepParent ? path.basename(directory) : '.';
 
-try {
-  execFileSync('zip', ['-r', '-q', zipName, name], { cwd: release });
-} catch {
-  // macOS fallback when zip is unavailable.
-  execFileSync('ditto', ['-c', '-k', '--keepParent', name, zipName], { cwd: release });
+  try {
+    execFileSync('zip', ['-r', '-q', zipPath, entry], { cwd });
+  } catch {
+    // macOS fallback when zip is unavailable.
+    await rm(zipPath, { force: true });
+    const options = keepParent ? ['--keepParent'] : [];
+    execFileSync('ditto', ['-c', '-k', ...options, directory, zipPath]);
+  }
+
+  const zipBytes = await readFile(zipPath);
+  const checksum = createHash('sha256').update(zipBytes).digest('hex');
+  await writeFile(`${zipPath}.sha256`, `${checksum}  ${zipName}\n`);
+
+  const size = (await stat(zipPath)).size;
+  const mb = (size / (1024 * 1024)).toFixed(2);
+  console.log(`Packaged ${zipName} (${mb} MB)`);
+  console.log(`  zip:    ${zipPath}`);
+  console.log(`  sha256: ${checksum}`);
 }
 
-const zipBytes = await readFile(zipPath);
-const checksum = createHash('sha256').update(zipBytes).digest('hex');
-await writeFile(path.join(release, `${zipName}.sha256`), `${checksum}  ${zipName}\n`);
-
-const size = (await stat(zipPath)).size;
-const mb = (size / (1024 * 1024)).toFixed(2);
-
-console.log(`Packaged ${zipName}`);
-console.log(`  zip:      ${zipPath}`);
-console.log(`  size:     ${mb} MB (${size} bytes)`);
-console.log(`  sha256:   ${checksum}`);
-console.log(`  folder:   ${stage}`);
+await packageZip(`${name}.zip`, stage, true);
+await packageZip(`${name}-unpacked.zip`, path.join(stage, 'extension'));

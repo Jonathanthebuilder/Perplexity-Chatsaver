@@ -14,12 +14,12 @@ Perplexity Memo 会在你使用 Perplexity 时，自动把完整多轮对话保�
 
 ## 安装（Chrome）
 
-1. 解压安装包，得到 `perplexity-memo-v0.2.0` 文件夹。
-2. 打开里面的 `extension` 文件夹确认能看到 `manifest.json`。
+1. 将下载的 ZIP 解压到单独的文件夹。
+2. 找到直接包含 `manifest.json` 的文件夹。Chrome 安装包解压后可以直接看到该文件。带图文指南的完整包需要打开里面的 `extension/`。
 3. 在地址栏输入 `chrome://extensions` 并回车。
 4. 打开右上角的 **开发者模式 / Developer mode**。
 5. 点击 **加载已解压的扩展程序 / Load unpacked**。
-6. 选择 **`extension` 文件夹**（不是外层文件夹，也不是某个文件）。
+6. 选择第 2 步找到的文件夹。
 7. 安装完成后，点击浏览器工具栏的拼图图标，把 **Perplexity Memo** 固定到工具栏。
 8. 打开 <https://www.perplexity.ai/>，进入 Incognito 或普通会话开始聊天。
 9. 页面右下角会出现 `已保存 N 轮` 的浮动标签。
@@ -31,7 +31,7 @@ Perplexity Memo 会在你使用 Perplexity 时，自动把完整多轮对话保�
 1. 地址栏输入 `edge://extensions`。
 2. 打开左侧或页面上的 **开发人员模式**。
 3. 点击 **加载解压缩的扩展**。
-4. 选择 `extension` 文件夹。
+4. 选择直接包含 `manifest.json` 的文件夹。
 5. 其余步骤与 Chrome 相同。
 
 ## 第一次使用怎么验证
@@ -98,7 +98,7 @@ Perplexity Memo 会在你使用 Perplexity 时，自动把完整多轮对话保�
 
 ### 提示 “Manifest file is missing or unreadable”
 
-选错文件夹了。请选择包含 `manifest.json` 的 `extension` 文件夹。
+确认 ZIP 已完整解压，然后选择直接包含 `manifest.json` 的文件夹。如果下载的是带图文指南的完整包，进入 `extension/` 后再选择。
 
 ### 页面右下角没有浮动标签
 

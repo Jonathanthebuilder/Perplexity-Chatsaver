@@ -12,10 +12,10 @@ Inspired by Chat Memo: a floating status pill, an extension popup, and a searcha
 
 ## Download
 
-- [Download Perplexity Memo v0.2.0](https://github.com/Jonathanthebuilder/Perplexity-Chatsaver/releases/download/v0.2.0/perplexity-memo-v0.2.0.zip)
-- [SHA-256 checksum](https://github.com/Jonathanthebuilder/Perplexity-Chatsaver/releases/download/v0.2.0/perplexity-memo-v0.2.0.zip.sha256) · [Release notes](https://github.com/Jonathanthebuilder/Perplexity-Chatsaver/releases/tag/v0.2.0)
+- [Download the Chrome installation ZIP](https://github.com/Jonathanthebuilder/Perplexity-Chatsaver/releases/download/v0.2.0/perplexity-memo-v0.2.0-unpacked.zip) · [SHA-256 checksum](https://github.com/Jonathanthebuilder/Perplexity-Chatsaver/releases/download/v0.2.0/perplexity-memo-v0.2.0-unpacked.zip.sha256)
+- [Download the bundle with the illustrated guide](https://github.com/Jonathanthebuilder/Perplexity-Chatsaver/releases/download/v0.2.0/perplexity-memo-v0.2.0.zip) · [Release notes](https://github.com/Jonathanthebuilder/Perplexity-Chatsaver/releases/tag/v0.2.0)
 
-The ZIP contains the unpacked extension, a Chinese step-by-step guide (`INSTALL.html`), both READMEs, and screenshots. After unzipping, load the `extension/` folder.
+The Chrome installation ZIP has `manifest.json` at its root. In the bundle with the guide, it is inside `extension/`.
 
 ## Why this exists
 
@@ -47,15 +47,15 @@ The ZIP contains the unpacked extension, a Chinese step-by-step guide (`INSTALL.
 
 ### From the release (recommended)
 
-1. Unzip your installation package.
+1. Extract the Chrome installation ZIP to its own folder.
 2. Open `chrome://extensions` (or `edge://extensions`).
 3. Turn on **Developer mode**.
 4. Click **Load unpacked**.
-5. Select the **`extension`** folder inside the unzipped package — the folder containing `manifest.json`.
+5. Select the folder that directly contains `manifest.json`.
 6. Pin **Perplexity Memo** from the browser toolbar.
 7. Open [Perplexity](https://www.perplexity.ai/) and start chatting. A pill appears in the bottom-right corner; `已保存 N 轮` means "N turns saved" (the extension UI is currently in Chinese).
 
-The included `INSTALL.html` has the full illustrated guide (in Chinese), troubleshooting, and checksum verification.
+The bundle with the illustrated guide includes `INSTALL.html` in Chinese. From that bundle, select its `extension/` folder in step 5.
 
 > Requires desktop Chrome or Edge **111+**. Mobile browsers cannot load this kind of unpacked extension.
 

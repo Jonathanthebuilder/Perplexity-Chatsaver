@@ -249,7 +249,7 @@ li { margin: 5px 0; }
       <div class="step-num">1</div>
       <div>
         <h3>解压安装包</h3>
-        <p>得到 <code>perplexity-memo-v0.2.0</code> 文件夹。打开里面的 <code>extension</code> 文件夹，确认能看到 <code>manifest.json</code>。</p>
+        <p>把 ZIP 解压到单独的文件夹。Chrome 安装包解压后可以直接看到 <code>manifest.json</code>。带图文指南的完整包需要打开里面的 <code>extension/</code>。</p>
       </div>
     </div>
     <div class="step">
@@ -270,7 +270,7 @@ li { margin: 5px 0; }
       <div class="step-num">4</div>
       <div>
         <h3>加载扩展</h3>
-        <p>点击 <strong>加载已解压的扩展程序 / Load unpacked</strong>，选择 <code>extension</code> 文件夹。注意：选文件夹，不要选外层目录或单个文件。</p>
+        <p>点击 <strong>加载已解压的扩展程序 / Load unpacked</strong>，选择直接包含 <code>manifest.json</code> 的文件夹。</p>
       </div>
     </div>
     <div class="step">
@@ -362,7 +362,7 @@ li { margin: 5px 0; }
 
   <details>
     <summary>提示 “Manifest file is missing or unreadable”</summary>
-    <div class="body"><p>选错文件夹了。请选择包含 <code>manifest.json</code> 的 <code>extension</code> 文件夹，而不是外层目录或某个文件。</p></div>
+    <div class="body"><p>确认 ZIP 已完整解压，然后选择直接包含 <code>manifest.json</code> 的文件夹。如果下载的是带图文指南的完整包，进入 <code>extension/</code> 后再选择。</p></div>
   </details>
 
   <details>
