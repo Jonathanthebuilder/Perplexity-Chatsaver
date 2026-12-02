@@ -2,13 +2,13 @@
 
 **English** | [简体中文](README.zh-CN.md)
 
-A local-first Chrome extension for Perplexity that automatically saves **complete multi-turn conversations** — especially **Incognito** sessions, which are hidden from history, expire after 24 hours, and are difficult to back up with the built-in single-answer export.
+Perplexity Memo **v0.2.0** is a local-first Chrome extension for saving and reusing multi-turn Perplexity conversations. Search individual turns and sources, build a Markdown research brief from selected turns, and back up or restore your library with JSON.
 
-Inspired by Chat Memo: a floating status pill, an extension popup, and a searchable local library. Everything stays on your machine.
+The page overlay shows what was saved, and the popup gives you quick access to the library. Incognito auto-save is opt-in. Conversation data stays on your machine.
 
 > Unofficial. Not affiliated with Perplexity. The extension reads data from your own logged-in Perplexity page. Use it for personal backup only.
 
-![Library](docs/library.png)
+![Perplexity Memo v0.2.0 library showing a selected turn, sources, and a follow-up note](docs/library.png)
 
 ## Download
 
@@ -37,11 +37,15 @@ The Chrome installation ZIP has `manifest.json` at its root. In the bundle with 
 - **Settings**: separate toggles for normal and Incognito capture, auto-save, retention, overlay visibility, and export options.
 - **Local-only**: no server, no account, no telemetry.
 
-## Screenshots
+## v0.2.0 screenshots
 
-| Page overlay | Library | Popup |
-| --- | --- | --- |
-| ![Overlay](docs/overlay.png) | ![Library](docs/library.png) | ![Popup](docs/popup.png) |
+The extension is shown with sample conversations.
+
+| Page overlay | Popup |
+| --- | --- |
+| ![Page overlay with conversation capture status](docs/overlay-crop.png) | ![Popup with saved conversations](docs/popup.png) |
+
+[Turn search and source matches](docs/library-search.png) · [JSON backup and restore settings](docs/library-backup.png)
 
 ## Install
 
@@ -115,7 +119,7 @@ Perplexity page
 
 Key points:
 
-- Capture uses the same `/rest/thread/<id>` endpoint that the Perplexity page itself calls. In a live Incognito session it returned every turn and structured sources.
+- Capture uses the same `/rest/thread/<id>` endpoint that the Perplexity page calls for conversation data.
 - No SSE interception is required. If the endpoint fails or changes shape, the extension falls back to DOM extraction.
 - Merging is monotonic: a complete answer is never overwritten by a partial or empty one, and older turns are not dropped because the page renders only part of the transcript.
 - Exports are generated in extension pages (popup / library), avoiding the MV3 service worker limitation around `URL.createObjectURL`.
@@ -132,14 +136,14 @@ npm run package   # build a shareable zip in release/
 
 - E2E uses `playwright-core` and runs Chrome for Testing headlessly by default. Set `PPM_HEADED=1` to run it with a visible window.
 - Install the test browser with `npx playwright-core install chromium`.
-- The v0.2.0 browser suite uses mock Perplexity responses. A v0.1.0 capture was separately checked against a live Incognito session.
+- The browser suite uses mock Perplexity responses.
 
 ## Known limitations
 
 - `/rest/thread/<id>` is an internal Perplexity endpoint, not a public contract. Perplexity changes may require updates.
 - Sources are only available when an answer includes web search results. Answers without sources still export normally.
 - DOM fallback can only read what is rendered. Virtualized long conversations may be incomplete and are marked as partial.
-- Perplexity only; ChatGPT, Claude, and other platforms are out of scope for v1.
+- The extension supports Perplexity.
 - No PDF / Word export, image attachment download, or cloud sync yet.
 - Normal-mode capture reuses the same adapter and is exercised in the mock E2E suite. If you rely on normal-mode backup, open one normal conversation and confirm it works with your account.
 

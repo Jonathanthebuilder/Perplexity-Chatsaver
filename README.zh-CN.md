@@ -2,9 +2,9 @@
 
 [English](README.md) | **简体中文**
 
-一个专门给 Perplexity 用的 Chrome 插件：在你正常聊天时，自动把**完整多轮对话**保存到本机，尤其解决 **Incognito（隐身）模式**下对话难以留存、只能导出单条回答的问题。
+Perplexity Memo **v0.2.0** 是一个本地优先的 Chrome 插件，用来保存和重用 Perplexity 的多轮对话。你可以按轮次搜索问答和来源，跨会话整理 Markdown 研究简报，也可以用 JSON 备份和恢复资料库。
 
-产品形态参考 Chat Memo：页面浮动标签 + 扩展弹窗 + 可搜索的资料库。数据只存在本地，不上传、不统计。
+页面浮动标签显示保存进度，扩展弹窗可以快速打开资料库。Incognito 自动保存需要手动开启，对话数据只保存在本机。
 
 > 非 Perplexity 官方产品。它读取的是你已登录会话页面里的同源数据，仅供个人备份使用。
 
@@ -15,7 +15,7 @@
 
 Chrome 安装包解压后即可在文件夹内看到 `manifest.json`。完整包内附有 `INSTALL.html` 图文指南。
 
-![资料库](docs/library.png)
+![Perplexity Memo v0.2.0 资料库，显示勾选的问答、来源和待查项](docs/library.png)
 
 ## 为什么需要它
 
@@ -37,11 +37,15 @@ Chrome 安装包解压后即可在文件夹内看到 `manifest.json`。完整包
 - **设置**：普通 / Incognito 分别开关、自动保存、保留天数、悬浮标签、导出选项。
 - **纯本地**：无服务器、无账号、无遥测。
 
-## 截图
+## v0.2.0 截图
 
-| 页面浮动标签 | 资料库 | 弹窗 |
-| --- | --- | --- |
-| ![浮动标签](docs/overlay.png) | ![资料库](docs/library.png) | ![弹窗](docs/popup.png) |
+截图使用示例对话。
+
+| 页面浮动标签 | 弹窗 |
+| --- | --- |
+| ![浮动标签与保存状态](docs/overlay-crop.png) | ![扩展弹窗与已保存会话](docs/popup.png) |
+
+[按轮次搜索与来源命中](docs/library-search.png) · [JSON 备份与恢复设置](docs/library-backup.png)
 
 ## 安装
 
@@ -111,7 +115,7 @@ Perplexity 页面
 
 要点：
 
-- 主抓取使用 Perplexity 页面自身会调用的 `/rest/thread/<id>` 接口；实测在 Incognito 会话中返回全部轮次和结构化来源。
+- 主抓取使用 Perplexity 页面自身会调用的 `/rest/thread/<id>` 接口读取对话数据。
 - 不依赖 SSE 流拦截；接口失败时降级到 DOM 抽取。
 - 合并是单调的：完整答案不会被 partial / 空答案覆盖，旧轮次不会因为页面只显示部分内容而丢失。
 - 导出在扩展页面（popup / library）里生成，避开 MV3 service worker 没有 `URL.createObjectURL` 的限制。
@@ -127,14 +131,14 @@ npm run test:e2e  # 端到端：启动带插件的 Chrome，mock Perplexity 页�
 
 - E2E 使用 `playwright-core` 和本机 Chrome for Testing，默认无界面运行。设置 `PPM_HEADED=1` 可显示浏览器窗口。
 - 用 `npx playwright-core install chromium` 安装测试浏览器。
-- v0.2.0 的浏览器测试使用模拟 Perplexity 响应，v0.1.0 曾另行验证真实 Incognito 会话的抓取。
+- 浏览器测试使用模拟 Perplexity 响应。
 
 ## 已知限制
 
 - `/rest/thread/<id>` 是 Perplexity 的内部接口，不是公开契约；Perplexity 更新后可能需要调整解析。
 - 来源只有在回答包含网页检索结果时才有；没有来源的回答会正常导出问答，只是 sources 为空。
 - DOM 兜底只能读取页面上已渲染的内容；虚拟化长会话可能不完整，会标记"部分"。
-- 目前只支持 Perplexity；ChatGPT / Claude 等平台不在 v1 范围。
+- 插件目前支持 Perplexity。
 - 暂不支持 PDF / Word 导出、图片附件下载、云同步。
 - 普通（非 Incognito）会话复用同一接口；上线前建议用你自己的普通会话再验证一次。
 
