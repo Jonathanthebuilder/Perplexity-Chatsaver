@@ -10,8 +10,8 @@ AI Chat Saver **v0.3.0**（原 Perplexity Memo）是一个本地优先的 Chrome
 
 ## 下载
 
-- [下载 Chrome 安装包](https://github.com/Jonathanthebuilder/Perplexity-Chatsaver/releases/download/v0.2.0/perplexity-memo-v0.2.0-unpacked.zip) · [SHA-256 校验文件](https://github.com/Jonathanthebuilder/Perplexity-Chatsaver/releases/download/v0.2.0/perplexity-memo-v0.2.0-unpacked.zip.sha256)
-- [下载带图文指南的完整包](https://github.com/Jonathanthebuilder/Perplexity-Chatsaver/releases/download/v0.2.0/perplexity-memo-v0.2.0.zip) · [发布说明](https://github.com/Jonathanthebuilder/Perplexity-Chatsaver/releases/tag/v0.2.0)
+- [下载 Chrome 安装包](https://github.com/Jonathanthebuilder/Perplexity-Chatsaver/releases/download/v0.3.0/ai-chat-saver-v0.3.0-unpacked.zip) · [SHA-256 校验文件](https://github.com/Jonathanthebuilder/Perplexity-Chatsaver/releases/download/v0.3.0/ai-chat-saver-v0.3.0-unpacked.zip.sha256)
+- [下载带图文指南的完整包](https://github.com/Jonathanthebuilder/Perplexity-Chatsaver/releases/download/v0.3.0/ai-chat-saver-v0.3.0.zip) · [发布说明](https://github.com/Jonathanthebuilder/Perplexity-Chatsaver/releases/tag/v0.3.0)
 
 Chrome 安装包解压后即可在文件夹内看到 `manifest.json`。完整包内附有 `INSTALL.html` 图文指南。
 
@@ -73,8 +73,8 @@ npm run package
 
 会在 `release/` 生成：
 
-- `perplexity-memo-v0.2.0-unpacked.zip`，Chrome 安装包，根目录包含 `manifest.json`。
-- `perplexity-memo-v0.2.0.zip`，带图文指南的完整包。
+- `ai-chat-saver-v0.3.0-unpacked.zip`，Chrome 安装包，根目录包含 `manifest.json`。
+- `ai-chat-saver-v0.3.0.zip`，带图文指南的完整包。
 
 两个包都附有各自的 `.sha256` 校验文件。完整包内包含 `extension/`、`INSTALL.html`、`INSTALL.md`、中英文 README、截图和 `VERSION.txt`。
 

@@ -12,8 +12,8 @@ The page overlay shows what was saved, and the popup gives you quick access to t
 
 ## Download
 
-- [Download the Chrome installation ZIP](https://github.com/Jonathanthebuilder/Perplexity-Chatsaver/releases/download/v0.2.0/perplexity-memo-v0.2.0-unpacked.zip) · [SHA-256 checksum](https://github.com/Jonathanthebuilder/Perplexity-Chatsaver/releases/download/v0.2.0/perplexity-memo-v0.2.0-unpacked.zip.sha256)
-- [Download the bundle with the illustrated guide](https://github.com/Jonathanthebuilder/Perplexity-Chatsaver/releases/download/v0.2.0/perplexity-memo-v0.2.0.zip) · [Release notes](https://github.com/Jonathanthebuilder/Perplexity-Chatsaver/releases/tag/v0.2.0)
+- [Download the Chrome installation ZIP](https://github.com/Jonathanthebuilder/Perplexity-Chatsaver/releases/download/v0.3.0/ai-chat-saver-v0.3.0-unpacked.zip) · [SHA-256 checksum](https://github.com/Jonathanthebuilder/Perplexity-Chatsaver/releases/download/v0.3.0/ai-chat-saver-v0.3.0-unpacked.zip.sha256)
+- [Download the bundle with the illustrated guide](https://github.com/Jonathanthebuilder/Perplexity-Chatsaver/releases/download/v0.3.0/ai-chat-saver-v0.3.0.zip) · [Release notes](https://github.com/Jonathanthebuilder/Perplexity-Chatsaver/releases/tag/v0.3.0)
 
 The Chrome installation ZIP has `manifest.json` at its root. In the bundle with the guide, it is inside `extension/`.
 
