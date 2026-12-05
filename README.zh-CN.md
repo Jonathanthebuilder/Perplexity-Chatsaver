@@ -1,12 +1,12 @@
-# Perplexity Memo
+# AI Chat Saver
 
 [English](README.md) | **简体中文**
 
-Perplexity Memo **v0.2.0** 是一个本地优先的 Chrome 插件，用来保存和重用 Perplexity 的多轮对话。你可以按轮次搜索问答和来源，跨会话整理 Markdown 研究简报，也可以用 JSON 备份和恢复资料库。
+AI Chat Saver **v0.3.0**（原 Perplexity Memo）是一个本地优先的 Chrome 插件，用来自动保存和重用 **Perplexity**（`perplexity.ai`）与 **SuperGrok**（`grok.com`）的完整多轮对话。你可以按轮次搜索问答、思考过程和来源，跨会话整理 Markdown 研究简报，也可以用 JSON 备份和恢复资料库。
 
 页面浮动标签显示保存进度，扩展弹窗可以快速打开资料库。Incognito 自动保存需要手动开启，对话数据只保存在本机。
 
-> 非 Perplexity 官方产品。它读取的是你已登录会话页面里的同源数据，仅供个人备份使用。
+> 非 Perplexity 或 xAI 官方产品。它读取的是你已登录会话页面里的同源数据，仅供个人备份使用。
 
 ## 下载
 
@@ -26,6 +26,7 @@ Chrome 安装包解压后即可在文件夹内看到 `manifest.json`。完整包
 
 ## 功能
 
+- **双平台支持**：同时支持 **Perplexity**（`/session/<id>`）与 **SuperGrok**（`grok.com/c/<id>`），支持对话分支还原（`?rid=`）、内联引用解析及思考过程（Thinking / DeepSearch）保存。
 - **自动增量保存**：每轮问答完成后保存；打开会话页时自动补抓。
 - **Incognito 识别**：资料库和浮动标签会标记 Incognito，并显示服务端过期倒计时。
 - **完整多轮**：问答、模型、时间、结构化来源（标题 / URL / 域名 / 摘要）。
@@ -89,7 +90,7 @@ npm run package
 
 - 所有会话保存在 `chrome.storage.local`，只在本机。
 - 不使用任何第三方服务，不上传对话，不注入远程代码。
-- 内容脚本只访问 `www.perplexity.ai` 的同源接口；没有 `<all_urls>`、`webRequest`、`tabs` 等宽权限。
+- 内容脚本只访问 `www.perplexity.ai` / `perplexity.ai` 和 `grok.com` / `www.grok.com` 的同源接口；没有 `<all_urls>`、`webRequest`、`tabs` 等宽权限。
 - 本地记录默认永久保留；可在设置里改为 30 / 90 天，或一键清空全部 / 仅 Incognito 记录。
 - Incognito 自动保存默认关闭。需要归档这类会话时，请在扩展弹窗开启保存。
 

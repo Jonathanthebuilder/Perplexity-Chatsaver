@@ -31,7 +31,7 @@ export function classifyApiError(error) {
   return 'http';
 }
 
-function parseRetryAfter(value) {
+export function parseRetryAfter(value) {
   if (!value) return 0;
   const seconds = Number(value);
   if (Number.isFinite(seconds)) return Math.max(0, seconds * 1000);

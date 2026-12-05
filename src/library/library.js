@@ -1,4 +1,4 @@
-import { STORAGE } from '../core/constants.js';
+import { platformLabel, STORAGE } from '../core/constants.js';
 import { buildCombinedFilename, buildFilename } from '../core/export/filename.js';
 import { threadToHtml } from '../core/export/html.js';
 import { threadToJson, threadsToJson } from '../core/export/json.js';
@@ -11,6 +11,7 @@ import { validateBackup, importBackup } from '../core/backup.js';
 const els = {
   count: document.getElementById('count'),
   search: document.getElementById('search'),
+  platformFilters: document.getElementById('platformFilters'),
   filters: document.getElementById('filters'),
   list: document.getElementById('list'),
   empty: document.getElementById('empty'),
@@ -35,6 +36,7 @@ const els = {
   retention: document.getElementById('retention'),
   includeSources: document.getElementById('includeSources'),
   includeSnippets: document.getElementById('includeSnippets'),
+  includeThinking: document.getElementById('includeThinking'),
   includeRaw: document.getElementById('includeRaw'),
   storageInfo: document.getElementById('storageInfo'),
   clearIncognito: document.getElementById('clearIncognito'),
@@ -44,6 +46,7 @@ const els = {
 
 const state = {
   threads: [],
+  platformFilter: 'all',
   filter: 'all',
   query: '',
   selectedId: '',
@@ -122,7 +125,7 @@ async function ensureFullText() {
     for (const thread of all) {
       const parts = [thread.title || ''];
       for (const turn of thread.turns || []) {
-        parts.push(turn.query || '', turn.answerMarkdown || '');
+        parts.push(turn.query || '', turn.thinkingMarkdown || '', turn.answerMarkdown || '');
         for (const source of turn.sources || []) parts.push(source.title || '', source.url || '', source.snippet || '', source.domain || '');
       }
       map.set(thread.id, parts.join('\n').toLowerCase());
@@ -134,6 +137,8 @@ async function ensureFullText() {
 }
 
 function matches(thread) {
+  const platform = thread.platform || 'perplexity';
+  if (state.platformFilter !== 'all' && platform !== state.platformFilter) return false;
   if (state.filter === 'incognito' && !(thread.isIncognito || thread.chromeIncognito)) return false;
   if (state.filter === 'normal' && (thread.isIncognito || thread.chromeIncognito)) return false;
   if (!state.query) return true;
@@ -156,6 +161,8 @@ function snippetFor(text, query) {
 }
 
 function threadMatchesFilter(thread) {
+  const platform = thread.platform || 'perplexity';
+  if (state.platformFilter !== 'all' && platform !== state.platformFilter) return false;
   if (state.filter === 'incognito' && !(thread.isIncognito || thread.chromeIncognito)) return false;
   if (state.filter === 'normal' && (thread.isIncognito || thread.chromeIncognito)) return false;
   return true;
@@ -172,11 +179,12 @@ function computeTurnResults(query) {
       const haystack = [
         thread.title || '',
         turn.query || '',
+        turn.thinkingMarkdown || '',
         turn.answerMarkdown || '',
         ...sourceHaystack
       ].join('\n');
       if (!haystack.toLowerCase().includes(needle)) continue;
-      let snippetSource = turn.answerMarkdown || turn.query || '';
+      let snippetSource = turn.answerMarkdown || turn.thinkingMarkdown || turn.query || '';
       for (const source of turn.sources || []) {
         const fields = [source.title || '', source.url || '', source.snippet || '', source.domain || ''];
         if (fields.some((field) => String(field).toLowerCase().includes(needle))) {
@@ -230,7 +238,7 @@ function renderList() {
   els.list.textContent = '';
   els.empty.textContent = state.threads.length
     ? '没有匹配的会话。'
-    : '还没有保存的会话。打开 Perplexity 聊天后会自动保存。';
+    : '还没有保存的会话。打开 Perplexity 或 SuperGrok (grok.com) 聊天后会自动保存。';
   els.empty.classList.toggle('hidden', visible.length > 0);
   updateBulk();
 
@@ -254,6 +262,7 @@ function renderList() {
     main.append(el('div', 'item-title', thread.title || 'Untitled conversation'));
 
     const meta = el('div', 'item-meta');
+    meta.append(el('span', 'badge platform', platformLabel(thread.platform || 'perplexity')));
     const badge = el('span', 'badge', modeLabel(thread));
     meta.append(badge);
     meta.append(el('span', '', `${thread.turnCount || 0} 轮`));
@@ -346,6 +355,7 @@ function renderDetail(thread) {
   head.append(el('h1', '', thread.title || 'Untitled conversation'));
 
   const meta = el('div', 'detail-meta');
+  meta.append(el('span', 'chip', platformLabel(thread.platform || 'perplexity')));
   meta.append(el('span', `chip${thread.isIncognito ? ' incognito' : ''}`, modeLabel(thread)));
   if (thread.model) meta.append(el('span', 'chip', thread.model));
   if (thread.createdAt) meta.append(el('span', 'chip', `创建 ${formatDate(thread.createdAt)}`));
@@ -361,7 +371,7 @@ function renderDetail(thread) {
   actions.append(
     actionButton('复制 Markdown', async () => {
       try {
-        await navigator.clipboard.writeText(threadToMarkdown(thread, { frontmatter: false }));
+        await navigator.clipboard.writeText(threadToMarkdown(thread, { frontmatter: false, ...exportOptions() }));
         toast('已复制 Markdown');
       } catch {
         toast('复制失败');
@@ -430,6 +440,15 @@ function renderTurn(turn, index, selectedNumber = null) {
   const questionText = el('p', '', turn.query || '未捕获问题');
   question.append(questionText);
   section.append(question);
+
+  if (turn.thinkingMarkdown) {
+    const details = el('details', 'thinking-block');
+    details.append(el('summary', '', '思考过程 / Thinking'));
+    const body = el('div', 'thinking-body');
+    body.innerHTML = renderMarkdown(turn.thinkingMarkdown);
+    details.append(body);
+    section.append(details);
+  }
 
   const answer = el('div', 'answer');
   answer.append(el('span', 'label', 'Answer'));
@@ -519,7 +538,8 @@ function expiryInfo(expiresAt) {
 function exportOptions() {
   return {
     includeSources: state.settings?.export?.includeSources !== false,
-    includeSnippets: Boolean(state.settings?.export?.includeSnippets)
+    includeSnippets: Boolean(state.settings?.export?.includeSnippets),
+    includeThinking: state.settings?.export?.includeThinking !== false
   };
 }
 
@@ -536,10 +556,8 @@ function exportThread(thread, format) {
   }
   if (format === 'json') {
     const includeRaw = Boolean(state.settings?.export?.includeRaw);
-    const includeSources = state.settings?.export?.includeSources !== false;
-    const includeSnippets = Boolean(state.settings?.export?.includeSnippets);
     downloadText(
-      JSON.stringify(threadToJson(thread, { includeRaw, includeSources, includeSnippets }), null, 2),
+      JSON.stringify(threadToJson(thread, { includeRaw, ...options }), null, 2),
       buildFilename(thread, 'json'),
       'application/json'
     );
@@ -547,10 +565,8 @@ function exportThread(thread, format) {
     return;
   }
   if (format === 'html') {
-    const includeSources = state.settings?.export?.includeSources !== false;
-    const includeSnippets = Boolean(state.settings?.export?.includeSnippets);
     downloadText(
-      threadToHtml(thread, { renderMarkdown, includeSources, includeSnippets }),
+      threadToHtml(thread, { renderMarkdown, ...options }),
       buildFilename(thread, 'html'),
       'text/html'
     );
@@ -569,8 +585,7 @@ async function exportAll(format) {
     downloadText(
       JSON.stringify(threadsToJson(all, {
         includeRaw: Boolean(state.settings?.export?.includeRaw),
-        includeSources: state.settings?.export?.includeSources !== false,
-        includeSnippets: Boolean(state.settings?.export?.includeSnippets)
+        ...options
       }), null, 2),
       buildCombinedFilename('json'),
       'application/json'
@@ -627,6 +642,9 @@ async function exportResearchBrief() {
 
     lines.push(`## ${thread.title || 'Untitled conversation'} · Turn ${turnNumber}`, '');
     lines.push(`**原问题：** ${turn.query || '（未捕获问题）'}`, '');
+    if (options.includeThinking !== false && turn.thinkingMarkdown) {
+      lines.push('<details>', '<summary>Thinking</summary>', '', turn.thinkingMarkdown, '', '</details>', '');
+    }
     lines.push(turn.answerMarkdown || '_No answer captured._', '');
     if (options.includeSources && turn.sources?.length) {
       lines.push('', '### 来源', '');
@@ -668,7 +686,7 @@ async function exportBackup() {
   const payload = threadsToJson(all, { includeRaw: true, includeSources: true, includeSnippets: true });
   downloadText(
     JSON.stringify(payload, null, 2),
-    `perplexity-memo--backup--${new Date().toISOString().slice(0, 10)}.json`,
+    `ai-chat-saver--backup--${new Date().toISOString().slice(0, 10)}.json`,
     'application/json'
   );
   toast(`已导出 ${all.length} 个会话的备份`);
@@ -778,6 +796,7 @@ function applySettingsToUI() {
   els.retention.value = String(state.settings.retentionDays || 0);
   els.includeSources.checked = state.settings.export.includeSources !== false;
   els.includeSnippets.checked = Boolean(state.settings.export.includeSnippets);
+  els.includeThinking.checked = state.settings.export.includeThinking !== false;
   els.includeRaw.checked = Boolean(state.settings.export.includeRaw);
 }
 
@@ -866,6 +885,16 @@ async function init() {
     }
   });
 
+  els.platformFilters.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-platform]');
+    if (!button) return;
+    state.platformFilter = button.dataset.platform;
+    for (const item of els.platformFilters.querySelectorAll('[data-platform]')) {
+      item.classList.toggle('active', item === button);
+    }
+    renderList();
+  });
+
   els.filters.addEventListener('click', (event) => {
     const button = event.target.closest('[data-filter]');
     if (!button) return;
@@ -912,6 +941,9 @@ async function init() {
   els.includeSnippets.addEventListener('change', () =>
     updateSettings({ export: { includeSnippets: els.includeSnippets.checked } })
   );
+  els.includeThinking.addEventListener('change', () =>
+    updateSettings({ export: { includeThinking: els.includeThinking.checked } })
+  );
   els.includeRaw.addEventListener('change', () =>
     updateSettings({ export: { includeRaw: els.includeRaw.checked } })
   );
@@ -934,7 +966,7 @@ async function init() {
 }
 
 init().catch((error) => {
-  console.error('[Perplexity Memo] library failed', error);
+  console.error('[AI Chat Saver] library failed', error);
   els.toast.textContent = '资料库加载失败，请刷新重试。';
   els.toast.classList.add('show');
 });

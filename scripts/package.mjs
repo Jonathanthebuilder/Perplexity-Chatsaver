@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const pkg = JSON.parse(await readFile(path.join(root, 'package.json'), 'utf8'));
 const version = pkg.version;
-const name = `perplexity-memo-v${version}`;
+const name = `ai-chat-saver-v${version}`;
 const release = path.join(root, 'release');
 const stage = path.join(release, name);
 
@@ -34,7 +34,7 @@ const builtAt = new Date().toISOString();
 await writeFile(
   path.join(stage, 'VERSION.txt'),
   [
-    `Perplexity Memo v${version}`,
+    `AI Chat Saver v${version}`,
     `Built: ${builtAt}`,
     'Minimum Chrome: 111',
     'Unofficial extension. Local-only. No telemetry.',

@@ -1,8 +1,12 @@
 import { EXPORT_VERSION, GENERATOR } from '../constants.js';
 
-function turnForExport(turn, { includeRaw = false, includeSources = true, includeSnippets = false } = {}) {
+function turnForExport(
+  turn,
+  { includeRaw = false, includeSources = true, includeSnippets = false, includeThinking = true } = {}
+) {
   const copy = { ...turn };
   if (!includeRaw) delete copy.rawBlocks;
+  if (!includeThinking) delete copy.thinkingMarkdown;
   if (!includeSources) {
     copy.sources = [];
     copy.citations = [];
@@ -27,12 +31,14 @@ export function threadToJson(thread, options = {}) {
     includeRaw: false,
     includeSources: true,
     includeSnippets: false,
+    includeThinking: true,
     ...options
   };
   return {
     schemaVersion: EXPORT_VERSION,
     generator: GENERATOR,
     exportedAt: new Date().toISOString(),
+    platform: thread.platform || 'perplexity',
     ...thread,
     turns: (thread.turns || []).map((turn) => turnForExport(turn, settings))
   };
@@ -43,6 +49,7 @@ export function threadsToJson(threads, options = {}) {
     includeRaw: false,
     includeSources: true,
     includeSnippets: false,
+    includeThinking: true,
     ...options
   };
   return {

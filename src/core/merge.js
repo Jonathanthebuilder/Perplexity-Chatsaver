@@ -90,6 +90,7 @@ function mergeTurn(previous, next) {
   let answerType;
   let isPlan;
   let planOnly;
+  let thinkingMarkdown;
 
   if (useNext) {
     // Replacing the answer means every piece of evidence follows the new version,
@@ -102,6 +103,7 @@ function mergeTurn(previous, next) {
     answerType = next.answerType || previous.answerType;
     isPlan = typeof next.isPlan === 'boolean' ? next.isPlan : previous.isPlan;
     planOnly = typeof next.planOnly === 'boolean' ? next.planOnly : previous.planOnly;
+    thinkingMarkdown = typeof next.thinkingMarkdown === 'string' ? next.thinkingMarkdown : '';
   } else if (sameText && noContraryTiming) {
     // Same body: supplement missing evidence, but never downgrade existing evidence
     // with an older or contrary-timed version.
@@ -113,6 +115,7 @@ function mergeTurn(previous, next) {
     answerType = previous.answerType || next.answerType;
     isPlan = typeof previous.isPlan === 'boolean' ? previous.isPlan : next.isPlan;
     planOnly = typeof previous.planOnly === 'boolean' ? previous.planOnly : next.planOnly;
+    thinkingMarkdown = next.thinkingMarkdown || previous.thinkingMarkdown || '';
   } else {
     // Retain the previous answer and all evidence tied to it.
     sources = previous.sources || [];
@@ -123,6 +126,7 @@ function mergeTurn(previous, next) {
     answerType = previous.answerType || next.answerType;
     isPlan = typeof previous.isPlan === 'boolean' ? previous.isPlan : next.isPlan;
     planOnly = typeof previous.planOnly === 'boolean' ? previous.planOnly : next.planOnly;
+    thinkingMarkdown = previous.thinkingMarkdown || '';
   }
 
   if (!(previousComplete || nextComplete)) completeness = 'partial';
@@ -133,6 +137,7 @@ function mergeTurn(previous, next) {
     ...next,
     query: next.query || previous.query,
     answerMarkdown,
+    thinkingMarkdown,
     sources,
     citations,
     status,
@@ -233,6 +238,8 @@ export function mergeThread(existing, incoming) {
     ...existing,
     ...incoming,
     id: incoming.id || existing.id,
+    platform: incoming.platform || existing.platform || 'perplexity',
+    externalId: incoming.externalId || existing.externalId || '',
     title:
       incoming.captureSource === 'dom' && existing.title
         ? existing.title
@@ -261,10 +268,11 @@ export function threadSignature(thread) {
     const sourceMeta = (turn.sources || []).map((source) => `${source.title || ''}|${source.url || ''}|${source.domain || ''}|${source.snippet || ''}|${source.publishedAt || ''}|${source.trustLevel}`).join('||');
     const citationMeta = JSON.stringify(turn.citations || []);
     const anchor = turn.anchor || turn.id || '';
-    return `${turn.id || ''}|${anchor}:${hashString(`${turn.query || ''}|${turn.answerMarkdown || ''}|${sourceMeta}|${citationMeta}|${turn.completeness || ''}|${turn.captureSource || ''}|${turn.model || ''}|${turn.status || ''}|${turn.answerType || ''}|${turn.isPlan ? '1' : '0'}|${turn.planOnly ? '1' : '0'}`)}`;
+    return `${turn.id || ''}|${anchor}:${hashString(`${turn.query || ''}|${turn.answerMarkdown || ''}|${turn.thinkingMarkdown || ''}|${sourceMeta}|${citationMeta}|${turn.completeness || ''}|${turn.captureSource || ''}|${turn.model || ''}|${turn.status || ''}|${turn.answerType || ''}|${turn.isPlan ? '1' : '0'}|${turn.planOnly ? '1' : '0'}`)}`;
   });
   return [
     thread.id || '',
+    thread.platform || 'perplexity',
     thread.title || '',
     thread.isIncognito ? '1' : '0',
     thread.privacyState || (thread.isIncognito ? 'incognito' : 'normal'),

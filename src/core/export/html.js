@@ -1,3 +1,4 @@
+import { GENERATOR, platformLabel } from '../constants.js';
 import { escapeHtml } from '../html-escape.js';
 
 function safeUrl(value) {
@@ -23,6 +24,13 @@ function renderSources(turn, includeSnippets) {
     })
     .join('');
   return `<section class="sources"><h3>Sources</h3><ol>${items}</ol></section>`;
+}
+
+function renderThinking(turn, renderMarkdown, includeThinking) {
+  if (includeThinking === false || !turn.thinkingMarkdown) return '';
+  return `<details class="thinking"><summary>Thinking</summary><div class="thinking-body">${renderMarkdown(
+    turn.thinkingMarkdown
+  )}</div></details>`;
 }
 
 const STYLE = `
@@ -74,12 +82,15 @@ h3 { font-size: 15px; margin: 24px 0 8px; color: var(--muted); text-transform: u
 .question { border-left: 3px solid var(--accent); padding: 2px 0 2px 16px; margin-bottom: 22px; }
 .label { display: block; color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: 0.12em; margin-bottom: 4px; }
 .question p { margin: 0; font-weight: 600; }
+.thinking { margin: 0 0 18px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--code-bg); }
+.thinking summary { cursor: pointer; font-size: 12px; font-weight: 700; color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; }
+.thinking-body { margin-top: 10px; font-size: 0.94em; color: var(--muted); overflow-wrap: anywhere; }
 .answer { overflow-wrap: anywhere; }
-.answer p:first-child { margin-top: 0; }
-.answer p:last-child { margin-bottom: 0; }
-.answer code { background: var(--code-bg); border-radius: 5px; padding: 2px 5px; font-size: 0.92em; }
-.answer pre { background: var(--code-bg); border-radius: 12px; padding: 16px; overflow-x: auto; }
-.answer pre code { background: transparent; padding: 0; }
+.answer p:first-child, .thinking-body p:first-child { margin-top: 0; }
+.answer p:last-child, .thinking-body p:last-child { margin-bottom: 0; }
+.answer code, .thinking-body code { background: var(--code-bg); border-radius: 5px; padding: 2px 5px; font-size: 0.92em; }
+.answer pre, .thinking-body pre { background: var(--code-bg); border-radius: 12px; padding: 16px; overflow-x: auto; }
+.answer pre code, .thinking-body pre code { background: transparent; padding: 0; }
 .answer blockquote { border-left: 3px solid var(--line); margin-left: 0; padding-left: 16px; color: var(--muted); }
 .answer table { border-collapse: collapse; width: 100%; }
 .answer th, .answer td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; }
@@ -97,10 +108,15 @@ footer { color: var(--muted); font-size: 12px; margin-top: 40px; text-align: cen
 }
 `;
 
-export function threadToHtml(thread, { renderMarkdown = plainRenderer, includeSources = true, includeSnippets = false } = {}) {
-  const title = thread.title || 'Perplexity conversation';
+export function threadToHtml(
+  thread,
+  { renderMarkdown = plainRenderer, includeSources = true, includeSnippets = false, includeThinking = true } = {}
+) {
+  const title = thread.title || 'AI conversation';
+  const platform = platformLabel(thread.platform || 'perplexity');
   const mode = thread.isIncognito ? 'Incognito' : 'Normal';
   const meta = [
+    `<span class="badge">${escapeHtml(platform)}</span>`,
     `<span class="badge${thread.isIncognito ? ' incognito' : ''}">${escapeHtml(mode)}</span>`,
     thread.model ? `<span>${escapeHtml(thread.model)}</span>` : '',
     thread.createdAt ? `<span>${escapeHtml(thread.createdAt)}</span>` : '',
@@ -124,6 +140,7 @@ export function threadToHtml(thread, { renderMarkdown = plainRenderer, includeSo
             <span class="label">Question</span>
             <p>${escapeHtml(turn.query || 'No question captured.')}</p>
           </div>
+          ${renderThinking(turn, renderMarkdown, includeThinking)}
           <div class="answer">
             <span class="label">Answer</span>
             ${answer}
@@ -138,19 +155,19 @@ export function threadToHtml(thread, { renderMarkdown = plainRenderer, includeSo
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="generator" content="Perplexity Memo">
+  <meta name="generator" content="${escapeHtml(GENERATOR)}">
   <title>${escapeHtml(title)}</title>
   <style>${STYLE}</style>
 </head>
 <body>
   <main class="page">
     <header>
-      <div class="kicker">Perplexity Memo</div>
+      <div class="kicker">${escapeHtml(GENERATOR)}</div>
       <h1>${escapeHtml(title)}</h1>
       <div class="meta">${meta}</div>
     </header>
     ${turns}
-    <footer>Exported by Perplexity Memo · ${escapeHtml(new Date().toISOString())}</footer>
+    <footer>Exported by ${escapeHtml(GENERATOR)} · ${escapeHtml(new Date().toISOString())}</footer>
   </main>
 </body>
 </html>`;

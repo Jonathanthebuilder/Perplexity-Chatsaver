@@ -1,6 +1,6 @@
 import { DEFAULT_SETTINGS, STORAGE } from '../core/constants.js';
 import { getSettings, resetSettings, saveSettings } from '../core/settings.js';
-import { parseRoute } from '../core/route.js';
+import { parsePlatformRoute } from '../platforms/index.js';
 import {
   clearAll,
   cleanupRetention,
@@ -46,16 +46,16 @@ async function runCleanup() {
 }
 
 chrome.runtime.onInstalled.addListener(() => {
-  enqueue(() => initialize()).catch((error) => console.error('[Perplexity Memo] init failed', error));
+  enqueue(() => initialize()).catch((error) => console.error('[AI Chat Saver] init failed', error));
 });
 
 chrome.runtime.onStartup.addListener(() => {
-  enqueue(() => initialize()).catch((error) => console.error('[Perplexity Memo] init failed', error));
+  enqueue(() => initialize()).catch((error) => console.error('[AI Chat Saver] init failed', error));
 });
 
 chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name !== CLEANUP_ALARM) return;
-  enqueue(() => runCleanup()).catch((error) => console.error('[Perplexity Memo] cleanup failed', error));
+  enqueue(() => runCleanup()).catch((error) => console.error('[AI Chat Saver] cleanup failed', error));
 });
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
@@ -68,14 +68,14 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         const thread = message.thread;
         if (!thread?.id) throw new Error('Cannot capture a thread without an id');
 
-        // Real source / sender checks: only content scripts on Perplexity may capture.
+        // Real source / sender checks: only content scripts on supported platforms may capture.
         const senderUrl = sender?.url || sender?.tab?.url || '';
-        if (!senderUrl || !/^https:\/\/(www\.)?perplexity\.ai\//.test(senderUrl)) {
+        const route = parsePlatformRoute(senderUrl);
+        if (!route.platform || !route.threadId || route.threadId !== thread.id) {
           throw new Error('Invalid capture source');
         }
-        const route = parseRoute(senderUrl);
-        if (!route.threadId || route.threadId !== thread.id) {
-          throw new Error('Invalid capture source');
+        if ((thread.platform || 'perplexity') !== route.platform) {
+          throw new Error('Invalid capture platform');
         }
         if (sender?.frameId !== 0) {
           throw new Error('Invalid capture frame');

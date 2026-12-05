@@ -1,9 +1,9 @@
 {
-  "name": "perplexity-memo",
-  "version": "0.2.0",
+  "name": "ai-chat-saver",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
-  "description": "Local-first Chrome extension that auto-saves full multi-turn Perplexity conversations, including Incognito sessions.",
+  "description": "Local-first Chrome extension that auto-saves full multi-turn Perplexity and SuperGrok (grok.com) conversations.",
   "scripts": {
     "build": "node build.mjs",
     "watch": "node build.mjs --watch",

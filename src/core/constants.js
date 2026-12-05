@@ -22,10 +22,20 @@ export const DEFAULT_SETTINGS = {
   export: {
     includeSources: true,
     includeSnippets: false,
+    includeThinking: true,
     includeRaw: false
   }
 };
 
 export const EXPORT_VERSION = 2;
-export const GENERATOR = 'Perplexity Memo';
+export const GENERATOR = 'AI Chat Saver';
 export const PRIVACY_STATES = ['normal', 'incognito', 'unknown'];
+
+export const PLATFORMS_META = {
+  perplexity: { id: 'perplexity', label: 'Perplexity' },
+  grok: { id: 'grok', label: 'SuperGrok' }
+};
+
+export function platformLabel(platform) {
+  return PLATFORMS_META[platform]?.label || PLATFORMS_META.perplexity.label;
+}

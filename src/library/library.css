@@ -429,6 +429,39 @@ button.danger {
   overflow-wrap: anywhere;
 }
 
+.thinking-block {
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+}
+
+.thinking-block summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  user-select: none;
+}
+
+.thinking-body {
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.thinking-body p:first-child { margin-top: 0; }
+.thinking-body p:last-child { margin-bottom: 0; }
+
+.badge.platform {
+  background: color-mix(in srgb, var(--blue) 14%, transparent);
+  color: var(--blue);
+}
+
 .answer {
   overflow-wrap: anywhere;
 }

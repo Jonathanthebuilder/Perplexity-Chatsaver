@@ -18,6 +18,7 @@ function normalizePrivacyState(thread) {
 function normalizeImportedThread(input) {
   if (!isPlainObject(input)) return null;
   const thread = structuredClone(input);
+  if (!thread.platform) thread.platform = 'perplexity';
   if (!thread.privacyState) thread.privacyState = normalizePrivacyState(thread);
   if (typeof thread.isIncognito !== 'boolean') thread.isIncognito = thread.privacyState === 'incognito';
   if (thread.turns === undefined) thread.turns = [];

@@ -1,4 +1,4 @@
-import { STORAGE } from '../core/constants.js';
+import { platformLabel, STORAGE } from '../core/constants.js';
 import { getSettings } from '../core/settings.js';
 import { getIndex } from '../core/storage.js';
 
@@ -63,7 +63,7 @@ async function updateSettings(patch) {
     settings = response;
     applySettings();
   } catch (error) {
-    console.error('[Perplexity Memo] settings update failed', error);
+    console.error('[AI Chat Saver] settings update failed', error);
   }
 }
 
@@ -77,7 +77,7 @@ function renderList(filter = '') {
   els.list.textContent = '';
   els.empty.textContent = threads.length
     ? '没有匹配的会话。'
-    : '还没有保存的会话。打开 Perplexity 聊天后会自动保存。';
+    : '还没有保存的会话。打开 Perplexity 或 SuperGrok (grok.com) 聊天后会自动保存。';
   els.empty.classList.toggle('hidden', visible.length > 0);
 
   for (const thread of visible) {
@@ -92,6 +92,10 @@ function renderList(filter = '') {
 
     const meta = document.createElement('div');
     meta.className = 'item-meta';
+    const platformBadge = document.createElement('span');
+    platformBadge.className = 'badge';
+    platformBadge.textContent = platformLabel(thread.platform || 'perplexity');
+    meta.append(platformBadge);
     if (thread.isIncognito) {
       const badge = document.createElement('span');
       badge.className = 'badge';
@@ -126,8 +130,9 @@ function renderCurrent(status) {
   currentStatus = status;
   els.current.classList.remove('hidden');
   els.currentDot.className = `current-dot ${status.state || ''}`;
-  els.currentTitle.textContent = status.title || '当前 Perplexity 会话';
+  els.currentTitle.textContent = status.title || `当前 ${platformLabel(status.platform || 'perplexity')} 会话`;
   const bits = [];
+  if (status.platform) bits.push(platformLabel(status.platform));
   if (status.isIncognito) bits.push('Incognito');
   if (status.turnCount) bits.push(`${status.turnCount} 轮`);
   if (status.message) bits.push(status.message);
@@ -208,5 +213,5 @@ async function init() {
 }
 
 init().catch((error) => {
-  console.error('[Perplexity Memo] popup failed', error);
+  console.error('[AI Chat Saver] popup failed', error);
 });

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
-import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { existsSync } from 'node:fs';
+import { mkdir, mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
+import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
 
 import { chromium } from 'playwright-core';
@@ -67,6 +68,95 @@ const normalPayload = {
   thread_metadata: { ...fixture.thread_metadata, title: 'Mock Normal Conversation' },
   entries: fixture.entries.map((entry) => ({ ...entry, privacy_state: 'NORMAL' }))
 };
+
+const GROK_UUID = '0b2f7a52-1c3d-4e5f-8a9b-0c1d2e3f4a5b';
+const GROK_DOM_UUID = '9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d';
+
+const grokResponses = [
+  {
+    responseId: 'gh1',
+    sender: 'human',
+    createTime: '2026-12-01T09:00:00.000Z',
+    message: 'Analyze Grok 4 reasoning'
+  },
+  {
+    responseId: 'ga1-alt',
+    sender: 'assistant',
+    parentResponseId: 'gh1',
+    createTime: '2026-12-01T09:00:05.000Z',
+    model: 'grok-4',
+    thinkingTrace: 'Checking alternate branch reasoning.',
+    message: 'Alternate branch answer.'
+  },
+  {
+    responseId: 'ga1',
+    sender: 'assistant',
+    parentResponseId: 'gh1',
+    createTime: '2026-12-01T09:00:10.000Z',
+    model: 'grok-4',
+    thinkingTrace: 'Reviewing Grok 4 benchmarks and sources.',
+    message: 'Grok 4 excels at reasoning <grok:render card_id="card-1" type="render_inline_citation">1</grok:render>.',
+    cardAttachmentsJson: [
+      JSON.stringify({ id: 'card-1', url: 'https://x.ai/blog/grok-4' })
+    ],
+    webSearchResults: [
+      { url: 'https://x.ai/blog/grok-4', title: 'xAI Grok 4', snippet: 'Benchmark overview' }
+    ]
+  }
+];
+
+const grokDomHtml = `<!doctype html><html><head><meta charset="utf-8"><title>Grok DOM Chat - Grok</title></head><body><main>
+  <div id="response-u1" class="items-end"><div class="response-content-markdown"><p>Grok DOM question?</p></div></div>
+  <div id="response-a1"><div class="response-content-markdown"><p>Grok DOM answer body.</p><div data-testid="code-block"><span>python</span><pre><code>print("ok")</code></pre></div><a href="https://x.ai">xAI</a></div></div>
+</main></body></html>`;
+
+function grokRouteHandler(route) {
+  const request = route.request();
+  const url = new URL(request.url());
+
+  if (url.pathname === `/rest/app-chat/conversations/${GROK_UUID}/response-node`) {
+    return route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        responseNodes: grokResponses.map(({ responseId, sender, parentResponseId }) => ({
+          responseId,
+          sender,
+          parentResponseId
+        }))
+      })
+    });
+  }
+
+  if (url.pathname === `/rest/app-chat/conversations/${GROK_UUID}/load-responses` && request.method() === 'POST') {
+    const body = JSON.parse(request.postData() || '{}');
+    const ids = Array.isArray(body.responseIds) ? body.responseIds : [];
+    return route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        responses: grokResponses.filter((item) => ids.includes(item.responseId))
+      })
+    });
+  }
+
+  if (url.pathname.includes(`/rest/app-chat/conversations/${GROK_DOM_UUID}`)) {
+    return route.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"mock"}' });
+  }
+
+  if (request.resourceType() === 'document') {
+    const isDom = url.pathname.includes(GROK_DOM_UUID);
+    return route.fulfill({
+      status: 200,
+      contentType: 'text/html',
+      body: isDom
+        ? grokDomHtml
+        : '<!doctype html><html><head><meta charset="utf-8"><title>Grok 4 Reasoning - Grok</title></head><body><main><div id="grok-app"></div></main></body></html>'
+    });
+  }
+
+  return route.fulfill({ status: 204, body: '' });
+}
 
 function routeHandler(route) {
   const request = route.request();
@@ -162,15 +252,46 @@ async function setCapture(page, patch) {
   }, patch);
 }
 
+async function resolveChromiumExecutable() {
+  if (process.env.PPM_CHROMIUM_PATH && existsSync(process.env.PPM_CHROMIUM_PATH)) {
+    return process.env.PPM_CHROMIUM_PATH;
+  }
+  const defaultPath = chromium.executablePath();
+  if (defaultPath && existsSync(defaultPath)) return defaultPath;
+
+  const cacheDir = path.join(homedir(), 'Library', 'Caches', 'ms-playwright');
+  try {
+    const entries = (await readdir(cacheDir))
+      .filter((name) => /^chromium-\d+$/.test(name))
+      .sort((a, b) => Number(b.split('-')[1]) - Number(a.split('-')[1]));
+    for (const dir of entries) {
+      const candidate = path.join(
+        cacheDir,
+        dir,
+        'chrome-mac-arm64',
+        'Google Chrome for Testing.app',
+        'Contents',
+        'MacOS',
+        'Google Chrome for Testing'
+      );
+      if (existsSync(candidate)) return candidate;
+    }
+  } catch {
+    // Fall through to defaultPath.
+  }
+  return defaultPath;
+}
+
 async function main() {
   const userDataDir = await mkdtemp(path.join(tmpdir(), 'ppm-e2e-'));
   let context;
 
   try {
     const headed = process.env.PPM_HEADED === '1' || process.env.HEADED === '1';
+    const executablePath = await resolveChromiumExecutable();
     context = await chromium.launchPersistentContext(userDataDir, {
       headless: !headed,
-      executablePath: chromium.executablePath(),
+      executablePath,
       acceptDownloads: true,
       downloadsPath: path.join(userDataDir, 'downloads'),
       args: [
@@ -184,6 +305,7 @@ async function main() {
     });
 
     await context.route('https://www.perplexity.ai/**', routeHandler);
+    await context.route('https://grok.com/**', grokRouteHandler);
 
     let worker = context.serviceWorkers()[0];
     if (!worker) worker = await context.waitForEvent('serviceworker', { timeout: 20000 });
@@ -274,7 +396,7 @@ async function main() {
       library.locator('.list-toolbar').getByRole('button', { name: '导出全部 MD', exact: true }),
       'export all'
     );
-    assert.match(all.content, /Perplexity Memo export/);
+    assert.match(all.content, /AI Chat Saver export/);
     assert.match(all.content, /第一轮问题/);
     assert.match(all.content, /第三轮问题/);
     console.log('✓ export all Markdown');
@@ -329,6 +451,51 @@ async function main() {
     assert.equal((await normalSkipPage.locator('.ppm-pill-text').innerText()).trim(), '未保存');
     await setCapture(library, { normal: true });
     console.log('✓ capture toggle skips normal sessions');
+
+    // --- SuperGrok (grok.com) E2E ---
+    const grokPage = await context.newPage();
+    await grokPage.goto(`https://grok.com/c/${GROK_UUID}`);
+    await grokPage.waitForSelector('.ppm-pill-text', { timeout: 15000 });
+    await retry(
+      async () => (await grokPage.locator('.ppm-pill-text').innerText()).includes('已保存'),
+      { label: 'Grok overlay saved state' }
+    );
+
+    const grokRecord = await waitForRecord(library, `grok:${GROK_UUID}`, 1);
+    assert.equal(grokRecord.platform, 'grok');
+    assert.equal(grokRecord.title, 'Grok 4 Reasoning');
+    assert.equal(grokRecord.turns[0].thinkingMarkdown, 'Reviewing Grok 4 benchmarks and sources.');
+    assert.match(grokRecord.turns[0].answerMarkdown, /https:\/\/x\.ai\/blog\/grok-4/);
+    assert.equal(grokRecord.turns[0].sources[0].title, 'xAI Grok 4');
+    console.log('✓ Grok API capture: branch, thinking trace, and inline citations');
+
+    await library.goto(`chrome-extension://${extensionId}/library.html?thread=${encodeURIComponent(`grok:${GROK_UUID}`)}`);
+    await library.waitForSelector('.detail h1', { timeout: 15000 });
+    assert.equal((await library.locator('.detail h1').innerText()).trim(), 'Grok 4 Reasoning');
+    assert.equal(await library.locator('.thinking-block').count(), 1);
+
+    const grokMd = await clickAndWaitForDownload(
+      library,
+      library.locator('.detail-actions').getByRole('button', { name: '导出 MD', exact: true }),
+      'Grok Markdown'
+    );
+    assert.match(grokMd.content, /platform: "grok"/);
+    assert.match(grokMd.content, /<summary>Thinking<\/summary>/);
+    assert.match(grokMd.content, /Reviewing Grok 4 benchmarks and sources\./);
+
+    await library.locator('#platformFilters button[data-platform="grok"]').click();
+    assert.equal(await library.locator('#list .item').count(), 1);
+    await library.locator('#platformFilters button[data-platform="all"]').click();
+    console.log('✓ Grok library filter, thinking UI, and Markdown export');
+
+    const grokDomPage = await context.newPage();
+    await grokDomPage.goto(`https://grok.com/c/${GROK_DOM_UUID}`);
+    const grokDomRecord = await waitForRecord(library, `grok:${GROK_DOM_UUID}`, 1, 30000);
+    assert.equal(grokDomRecord.captureSource, 'dom');
+    assert.equal(grokDomRecord.platform, 'grok');
+    assert.match(grokDomRecord.turns[0].answerMarkdown, /```python/);
+    assert.match(grokDomRecord.turns[0].answerMarkdown, /print\("ok"\)/);
+    console.log('✓ Grok DOM fallback capture');
 
     console.log('\nAll E2E checks passed.');
   } finally {

@@ -50,5 +50,5 @@ async function main() {
 }
 
 main().catch((error) => {
-  console.error('[Perplexity Memo] content script failed', error);
+  console.error('[AI Chat Saver] content script failed', error);
 });

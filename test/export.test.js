@@ -34,7 +34,7 @@ test('threadToMarkdown includes frontmatter, all turns and sources', () => {
 
 test('threadsToMarkdown combines conversations', () => {
   const markdown = threadsToMarkdown([thread, thread]);
-  assert.match(markdown, /Perplexity Memo export/);
+  assert.match(markdown, /AI Chat Saver export/);
   assert.equal((markdown.match(/Mock Incognito Conversation/g) || []).length >= 2, true);
 });
 
@@ -51,7 +51,7 @@ test('threadToJson is valid JSON and honors includeRaw', () => {
 
   const all = threadsToJson([thread]);
   assert.equal(all.threads.length, 1);
-  assert.equal(all.generator, 'Perplexity Memo');
+  assert.equal(all.generator, 'AI Chat Saver');
 });
 
 test('threadToHtml escapes metadata and query content', () => {
@@ -85,6 +85,6 @@ test('filename helpers sanitize titles and dates', () => {
   assert.equal(slugify('中文 标题 / Test'), '中文-标题-test');
   assert.equal(slugify(''), 'conversation');
   assert.equal(slugify('a'.repeat(100)).length, 60);
-  assert.equal(buildFilename(thread, 'md'), 'perplexity-memo--mock-incognito-conversation--2026-12-01.md');
-  assert.match(buildCombinedFilename('json'), /^perplexity-memo--all--\d{4}-\d{2}-\d{2}\.json$/);
+  assert.equal(buildFilename(thread, 'md'), 'ai-chat-saver--mock-incognito-conversation--2026-12-01.md');
+  assert.match(buildCombinedFilename('json'), /^ai-chat-saver--all--\d{4}-\d{2}-\d{2}\.json$/);
 });

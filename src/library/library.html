@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Perplexity Memo · 资料库</title>
+  <title>AI Chat Saver · 资料库</title>
   <link rel="stylesheet" href="library.css">
 </head>
 <body>
@@ -12,13 +12,19 @@
       <header class="brand">
         <div>
           <div class="kicker">Local archive</div>
-          <h1>Perplexity Memo</h1>
+          <h1>AI Chat Saver</h1>
         </div>
         <span id="count" class="count">0</span>
       </header>
 
       <div class="search-row">
         <input id="search" type="search" placeholder="搜索标题、问题或回答…" autocomplete="off">
+      </div>
+
+      <div class="filters" id="platformFilters">
+        <button type="button" data-platform="all" class="active">全部平台</button>
+        <button type="button" data-platform="perplexity">Perplexity</button>
+        <button type="button" data-platform="grok">SuperGrok</button>
       </div>
 
       <div class="filters" id="filters">
@@ -41,15 +47,15 @@
       </div>
 
       <div id="list" class="list"></div>
-      <div id="empty" class="empty hidden">还没有保存的会话。打开 Perplexity 聊天后会自动保存。</div>
+      <div id="empty" class="empty hidden">还没有保存的会话。打开 Perplexity 或 SuperGrok (grok.com) 聊天后会自动保存。</div>
     </aside>
 
     <main class="main">
       <div id="placeholder" class="placeholder">
         <div class="placeholder-card">
           <div class="kicker">Local-first · No telemetry</div>
-          <h2>你的 Perplexity 对话档案</h2>
-          <p>每一轮问答都会在生成完成后自动保存到本机。Incognito 会话即使 24 小时后从 Perplexity 服务端消失，本地副本仍然保留。</p>
+          <h2>你的 AI 对话档案</h2>
+          <p>支持 Perplexity 与 SuperGrok (grok.com)。每一轮问答都会在生成完成后自动保存到本机。Perplexity Incognito 会话即使 24 小时后从服务端消失，本地副本仍然保留。</p>
           <p class="muted">选择左侧的会话开始阅读，或直接导出 Markdown / JSON / HTML。</p>
         </div>
       </div>
@@ -97,6 +103,10 @@
           <label class="toggle-row">
             <span>导出来源摘要</span>
             <input id="includeSnippets" type="checkbox">
+          </label>
+          <label class="toggle-row">
+            <span>导出思考过程</span>
+            <input id="includeThinking" type="checkbox">
           </label>
           <label class="toggle-row">
             <span>JSON 包含原始 blocks</span>

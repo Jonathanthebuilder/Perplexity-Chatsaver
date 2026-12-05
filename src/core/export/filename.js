@@ -16,12 +16,12 @@ function datePart(thread) {
   return new Date().toISOString().slice(0, 10);
 }
 
-export function buildFilename(thread, extension, { prefix = 'perplexity-memo' } = {}) {
+export function buildFilename(thread, extension, { prefix = 'ai-chat-saver' } = {}) {
   const ext = String(extension || 'txt').replace(/^\./, '');
-  return `${prefix}--${slugify(thread?.title, 'perplexity-conversation')}--${datePart(thread)}.${ext}`;
+  return `${prefix}--${slugify(thread?.title, 'conversation')}--${datePart(thread)}.${ext}`;
 }
 
-export function buildCombinedFilename(extension, { prefix = 'perplexity-memo' } = {}) {
+export function buildCombinedFilename(extension, { prefix = 'ai-chat-saver' } = {}) {
   const ext = String(extension || 'txt').replace(/^\./, '');
   return `${prefix}--all--${new Date().toISOString().slice(0, 10)}.${ext}`;
 }

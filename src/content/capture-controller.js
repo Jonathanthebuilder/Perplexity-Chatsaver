@@ -1,8 +1,6 @@
-import { ApiError, classifyApiError, fetchThread } from '../core/api.js';
+import { ApiError, classifyApiError } from '../core/api.js';
 import { threadSignature } from '../core/merge.js';
-import { normalizeThread } from '../core/normalize.js';
-import { parseRoute } from '../core/route.js';
-import { extractDomThread } from './dom-extractor.js';
+import { getPlatformAdapter, parsePlatformRoute } from '../platforms/index.js';
 
 const MIN_FETCH_INTERVAL = 2000;
 const SAFETY_INTERVAL = 15000;
@@ -22,7 +20,7 @@ export class CaptureController {
   constructor({ overlay, settings }) {
     this.overlay = overlay;
     this.settings = settings;
-    this.route = { threadId: null, url: '' };
+    this.route = { platform: null, threadId: null, externalId: null, activeResponseId: null, url: '' };
     this.currentUrl = '';
     this.thread = null;
     this.status = { state: 'idle' };
@@ -49,9 +47,9 @@ export class CaptureController {
 
   setRoute(url) {
     this.currentUrl = url;
-    const route = parseRoute(url);
+    const route = parsePlatformRoute(url);
 
-    if (route.threadId === this.route.threadId) {
+    if (route.threadId === this.route.threadId && route.activeResponseId === this.route.activeResponseId) {
       this.route.url = route.url;
       return;
     }
@@ -137,8 +135,9 @@ export class CaptureController {
       }
     }
 
-    const threadId = this.route.threadId;
-    const url = this.route.url;
+    const route = { ...this.route };
+    const threadId = route.threadId;
+    const adapter = getPlatformAdapter(route.platform);
     const generation = this.generation;
     const manual = reason === 'manual';
     this.lastManual = manual;
@@ -146,24 +145,29 @@ export class CaptureController {
     this.lastFetchAt = Date.now();
     this.setStatus({
       state: 'saving',
+      platform: route.platform || '',
       threadId,
       thread: this.thread,
       message: '正在读取完整对话…'
     });
 
     try {
-      const result = await fetchThread(threadId);
+      const result = await adapter.fetchThread(route);
       if (this.route.threadId !== threadId) return;
 
       if (generation !== this.generation || this.route.threadId !== threadId) return;
 
       const truncated = Boolean(result?.truncated);
       const json = result?.json || result;
-      if (result?.failed && !(json?.entries?.length)) {
+      const entryCount = Array.isArray(result?.entries) ? result.entries.length : (json?.entries?.length || 0);
+      if (result?.failed && !entryCount) {
         throw new ApiError(result.status || 0, result.code || 'http', 'Request failed', result.retryAfterMs || 0);
       }
 
-      const thread = normalizeThread(json, { threadId, url, truncated });
+      const thread = adapter.normalizeThread(json, route, {
+        truncated,
+        title: typeof document !== 'undefined' ? document.title : ''
+      });
       if (!thread.turns.length) throw new ApiError(0, 'empty', 'No completed turns yet');
 
       const skip = this.captureModesToSkip(thread, manual);
@@ -267,12 +271,13 @@ export class CaptureController {
     const code = classifyApiError(error);
 
     if (code === 'auth') {
+      const adapter = getPlatformAdapter(this.route.platform);
       this.pauseUntil = Date.now() + 60000;
       this.setStatus({
         state: 'error',
         code,
         threadId: this.route.threadId,
-        message: '登录状态失效，请刷新 Perplexity 后重试'
+        message: `登录状态失效，请刷新 ${adapter.label} 后重试`
       });
       return;
     }
@@ -333,11 +338,12 @@ export class CaptureController {
   }
 
   async tryDomFallback(cause, manual = false) {
-    const threadId = this.route.threadId;
-    const url = this.route.url;
+    const route = { ...this.route };
+    const threadId = route.threadId;
+    const adapter = getPlatformAdapter(route.platform);
 
     try {
-      const thread = extractDomThread({ threadId, url });
+      const thread = adapter.extractDomThread(route);
       if (!thread || !thread.turns.length) {
         throw new Error('页面上没有可读取的问答');
       }
@@ -390,6 +396,7 @@ export class CaptureController {
       state: this.status.state,
       code: this.status.code || '',
       message: this.status.message || '',
+      platform: this.route.platform || this.thread?.platform || '',
       threadId: this.route.threadId,
       title: this.thread?.title || '',
       turnCount: this.thread?.turns?.length || 0,

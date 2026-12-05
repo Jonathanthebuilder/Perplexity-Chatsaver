@@ -1,5 +1,5 @@
 import overlayCss from '../assets/overlay.css';
-import { STORAGE } from '../core/constants.js';
+import { GENERATOR, STORAGE } from '../core/constants.js';
 import { threadToMarkdown } from '../core/export/markdown.js';
 import { escapeHtml } from '../core/html-escape.js';
 
@@ -17,7 +17,7 @@ function statusLabel(status, thread) {
     case 'error':
       return '保存失败';
     default:
-      return 'Perplexity Memo';
+      return GENERATOR;
   }
 }
 
@@ -72,15 +72,15 @@ export class Overlay {
     const root = document.createElement('div');
     root.className = 'ppm-root';
     root.innerHTML = `
-      <div class="ppm-pill" role="button" tabindex="0" data-action="toggle" aria-label="Perplexity Memo 保存状态">
+      <div class="ppm-pill" role="button" tabindex="0" data-action="toggle" aria-label="${GENERATOR} 保存状态">
         <span class="ppm-dot"></span>
-        <span class="ppm-pill-text">Perplexity Memo</span>
+        <span class="ppm-pill-text">${GENERATOR}</span>
         <span class="ppm-pill-count"></span>
       </div>
       <div class="ppm-drawer" hidden>
         <div class="ppm-head">
           <div class="ppm-title-wrap">
-            <div class="ppm-kicker">Perplexity Memo</div>
+            <div class="ppm-kicker">${GENERATOR}</div>
             <div class="ppm-title">当前会话</div>
             <div class="ppm-meta">
               <span class="ppm-badge" hidden>Incognito</span>
@@ -206,11 +206,21 @@ export class Overlay {
     const state = this.status.state || 'idle';
     this.pill.className = `ppm-pill ppm-state-${state}`;
     this.pillText.textContent = statusLabel(this.status, this.thread);
-    this.pillCount.textContent = this.thread?.isIncognito ? 'Incognito' : '';
+    this.pillCount.textContent = this.thread?.isIncognito
+      ? 'Incognito'
+      : (this.thread?.platform === 'grok' ? 'SuperGrok' : '');
     this.drawer.hidden = this.collapsed;
 
     this.title.textContent = this.thread?.title || '当前会话';
-    this.badge.hidden = !this.thread?.isIncognito;
+    if (this.thread?.isIncognito) {
+      this.badge.hidden = false;
+      this.badge.textContent = 'Incognito';
+    } else if (this.thread?.platform === 'grok') {
+      this.badge.hidden = false;
+      this.badge.textContent = 'SuperGrok';
+    } else {
+      this.badge.hidden = true;
+    }
     const expiry = expiryLabel(this.thread?.expiresAt);
     this.expiry.textContent = expiry || (this.thread?.captureSource === 'dom' ? '页面兜底模式' : '');
     this.statusText.textContent = this.status.message || statusLabel(this.status, this.thread);
@@ -274,7 +284,8 @@ export class Overlay {
       const options = {
         frontmatter: false,
         includeSources: this.settings?.export?.includeSources !== false,
-        includeSnippets: Boolean(this.settings?.export?.includeSnippets)
+        includeSnippets: Boolean(this.settings?.export?.includeSnippets),
+        includeThinking: this.settings?.export?.includeThinking !== false
       };
       await navigator.clipboard.writeText(threadToMarkdown(this.thread, options));
       this.toast('已复制 Markdown');

@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Perplexity Memo",
-  "version": "0.2.0",
-  "description": "Auto-save full multi-turn Perplexity conversations, including Incognito sessions. Local-only.",
+  "name": "AI Chat Saver",
+  "version": "0.3.0",
+  "description": "Auto-save full multi-turn Perplexity and SuperGrok (grok.com) conversations locally. No telemetry.",
   "minimum_chrome_version": "111",
   "incognito": "spanning",
   "permissions": [
@@ -14,13 +14,17 @@
   ],
   "host_permissions": [
     "https://www.perplexity.ai/*",
-    "https://perplexity.ai/*"
+    "https://perplexity.ai/*",
+    "https://grok.com/*",
+    "https://www.grok.com/*"
   ],
   "content_scripts": [
     {
       "matches": [
         "https://www.perplexity.ai/*",
-        "https://perplexity.ai/*"
+        "https://perplexity.ai/*",
+        "https://grok.com/*",
+        "https://www.grok.com/*"
       ],
       "js": [
         "page-bridge.js"
@@ -31,7 +35,9 @@
     {
       "matches": [
         "https://www.perplexity.ai/*",
-        "https://perplexity.ai/*"
+        "https://perplexity.ai/*",
+        "https://grok.com/*",
+        "https://www.grok.com/*"
       ],
       "js": [
         "content.js"
@@ -41,7 +47,7 @@
   ],
   "action": {
     "default_popup": "popup.html",
-    "default_title": "Perplexity Memo",
+    "default_title": "AI Chat Saver",
     "default_icon": {
       "16": "assets/icons/16.png",
       "48": "assets/icons/48.png",

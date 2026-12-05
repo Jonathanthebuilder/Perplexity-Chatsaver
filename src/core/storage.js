@@ -10,6 +10,7 @@ export function summarizeThread(thread) {
   const lastTurn = turns[turns.length - 1] || {};
   return {
     id: thread.id,
+    platform: thread.platform || 'perplexity',
     title: thread.title || 'Untitled conversation',
     url: thread.url || '',
     isIncognito: Boolean(thread.isIncognito),

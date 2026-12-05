@@ -1,12 +1,12 @@
-# Perplexity Memo
+# AI Chat Saver
 
 **English** | [简体中文](README.zh-CN.md)
 
-Perplexity Memo **v0.2.0** is a local-first Chrome extension for saving and reusing multi-turn Perplexity conversations. Search individual turns and sources, build a Markdown research brief from selected turns, and back up or restore your library with JSON.
+AI Chat Saver **v0.3.0** (formerly Perplexity Memo) is a local-first Chrome extension for saving and reusing multi-turn conversations from **Perplexity** (`perplexity.ai`) and **SuperGrok** (`grok.com`). Search individual turns, thinking traces, and sources, build a Markdown research brief from selected turns, and back up or restore your library with JSON.
 
 The page overlay shows what was saved, and the popup gives you quick access to the library. Incognito auto-save is opt-in. Conversation data stays on your machine.
 
-> Unofficial. Not affiliated with Perplexity. The extension reads data from your own logged-in Perplexity page. Use it for personal backup only.
+> Unofficial. Not affiliated with Perplexity or xAI. The extension reads data from your own logged-in browser pages. Use it for personal backup only.
 
 ![Perplexity Memo v0.2.0 library showing a selected turn, sources, and a follow-up note](docs/library.png)
 
@@ -26,6 +26,7 @@ The Chrome installation ZIP has `manifest.json` at its root. In the bundle with 
 
 ## Features
 
+- **Multi-platform capture**: supports both **Perplexity** (`/session/<id>`) and **SuperGrok** (`grok.com/c/<id>`), including active branch reconstruction (`?rid=`), inline citations, and Thinking / DeepSearch traces.
 - **Incremental auto-save**: saves each completed turn; reopening a session backfills anything missing.
 - **Incognito-aware**: labels Incognito sessions and shows the server-side expiry countdown.
 - **Complete transcripts**: questions, answers, model, timestamps, and structured sources (title / URL / domain / snippet).
@@ -93,7 +94,7 @@ Perplexity's own Incognito mode does **not** require this setting.
 
 - All conversations are stored in `chrome.storage.local` on your machine.
 - No third-party services, no uploads, no remote code, no telemetry.
-- The content script only accesses same-origin endpoints on `www.perplexity.ai`. The extension does not request `<all_urls>`, `webRequest`, or `tabs`.
+- The content script only accesses same-origin endpoints on `www.perplexity.ai` / `perplexity.ai` and `grok.com` / `www.grok.com`. The extension does not request `<all_urls>`, `webRequest`, or `tabs`.
 - Local records are kept forever by default. You can switch to 30 / 90 days, or clear all / only Incognito records from settings.
 - Incognito auto-save is off by default. Enable it in the popup if you want these conversations stored locally.
 
